@@ -1,0 +1,37 @@
+control_id: vsan-8.force-provisioning
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: storage.cluster
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: Policies and Profiles, VM Storage Policies
+    config_param: N/A
+    baseline_value: Disabled
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: Policies and Profiles, VM Storage Policies'
+  - 'Target parameter: N/A -> Baseline: Disabled'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'Policies and Profiles, VM Storage Policies'.
+      Review prerequisites and site-specific policies before applying; verify via
+      a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

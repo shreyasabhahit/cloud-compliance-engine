@@ -1,0 +1,56 @@
+control_id: esxi-8.annotations-welcomemessage
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Advanced System Settings
+    config_param: Annotations.WelcomeMessage
+    baseline_value: 'Consult your organization''s legal advisors for text that is
+      applicable to your environment.  An example is: "Authorized users only. Actual
+      or attempted unauthorized use of this system is prohibited and may result in
+      c...'
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Annotations.WelcomeMessage
+      | Set-AdvancedSetting -Value "Authorized users only. Actual or attempted unauthorized
+      use of this system is prohibited and may result in criminal, civil, security,
+      or administrative proceedings and/or penalties. Use of this information system
+      indicates consent to monitoring and recording, without notice or permission.
+      Users have no expectation of privacy in any use of this system. Any information
+      stored on, or transiting this system, or obtained by monitoring and/or recording,
+      may be disclosed to law enforcement and/or used in accordance with Federal law,
+      State statute, and organization policy. If you are not an authorized user of
+      this system, exit the system at this time."
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Annotations.WelcomeMessage
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000006, ESXI-80-000007
+  min_risk: high
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Advanced System Settings'
+  - 'Target parameter: Annotations.WelcomeMessage -> Baseline: Consult your organization''s
+    legal advisors for text that is applicable to your environment.  An example is:
+    "Authorized users only. Actual or attempted unauthorized use of this system is
+    prohibited and may result in c...'
+  - 'Diagnostic check: Get-VMHost -Name $ESXi | Get-AdvancedSetting Annotations.WelcomeMessage'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (ESXi Advanced System Settings): Masks the
+      "F2/F12" and IP address information on the DCUI, which can be a benefit, but
+      may also require documentation and/or training.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

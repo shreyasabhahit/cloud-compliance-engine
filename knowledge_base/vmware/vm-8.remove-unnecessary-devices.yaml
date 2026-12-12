@@ -1,0 +1,49 @@
+control_id: vm-8.remove-unnecessary-devices
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: VM Settings
+    config_param: N/A
+    baseline_value: Not Present
+    official_powercli_assessment: "$VMview = Get-VM -Name $VM | Get-View\n$UnnecessaryHardware\
+      \ = \"VirtualUSBController|VirtualUSBXHCIController|VirtualParallelPort|VirtualFloppy|VirtualSerialPort|VirtualHdAudioCard|VirtualAHCIController|VirtualEnsoniq1371|VirtualCdrom\"\
+      \n\n$VMview.Config.Hardware.Device | Where-Object {$_.GetType().Name -match\
+      \ $UnnecessaryHardware} | Foreach-Object {\n\t$devname = $_.GetType().Name\n\
+      \tWrite-Host \"$VM`: [WARNING] VM has a $devname device. Please evaluate and\
+      \ consider removing.\" -ForegroundColor Yellow\n}"
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000209, VMCH-80-000210, VMCH-80-000211, VMCH-80-000212, VMCH-80-000213,
+      VMCH-80-000214
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: VM Settings'
+  - 'Target parameter: N/A -> Baseline: Not Present'
+  - 'Diagnostic check: $VMview = Get-VM -Name $VM | Get-View'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (VM Settings): Removing the CD-ROM device may
+      impact VMware Tools installation and maintenance.
+
+
+      Removing XHCI controllers may impact console keyboard and mouse connectivity
+      for some guest OSes.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

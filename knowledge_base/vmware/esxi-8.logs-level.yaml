@@ -1,0 +1,39 @@
+control_id: esxi-8.logs-level
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Config.HostAgent.log.level
+    value: info
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Config.HostAgent.log.level
+      | Set-AdvancedSetting -Value info
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Config.HostAgent.log.level
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000015, ESXI-80-000030
+    pci_dss: 10.2.1
+  min_risk: low
+guidance:
+  prerequisites:
+  - User must hold Host.Config.AdvancedConfig privilege
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Applied live without reboot. Sets hostd logging verbosity to ''info''
+      for complete audit telemetry. | Official SCG Impact: Additional storage space
+      consumed by logs.'
+  failure_modes:
+  - 'InvalidArgument: Valid values are none, error, warning, info, verbose, trivia'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

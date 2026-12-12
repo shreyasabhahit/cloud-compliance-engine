@@ -1,0 +1,61 @@
+control_id: esxi-8.account-vpxuser
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: esxcli
+    config_param: N/A
+    baseline_value: 'false'
+    official_powercli_remediation: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $arguments = $ESXcli.system.account.set.CreateArgs()
+
+      $arguments.id = "vpxuser"
+
+      $arguments.shellaccess = "false"
+
+      $ESXcli.system.account.set.Invoke($arguments)'
+    official_powercli_assessment: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $ESXcli.system.account.list.Invoke() | Where-Object { $_.UserID -eq ''vpxuser''
+      } | Select-Object -ExpandProperty Shellaccess'
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: false
+  min_risk: low
+guidance:
+  prerequisites:
+  - 'Configuration location: esxcli'
+  - 'Target parameter: N/A -> Baseline: false'
+  - 'Diagnostic check: $ESXcli = Get-EsxCli -VMHost $ESXi -V2'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (esxcli): Users who do not have shell access
+      cannot reconfigure other users'' shell access, no matter their privilege levels.
+      Since vCenter Server connects as vpxuser, once vpxuser has been stripped of
+      shell access it will no longer be able to change those user settings for others.
+      Further reconfiguration will need to happen on a host-by-host basis using an
+      account that is authorized.
+
+
+      For security, ESXi 8 no longer supports traditional password or account recovery
+      operations, such as booting from media or changing the boot shell.
+
+
+      Ensure that the host retains at least one fully privileged user, protected well.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

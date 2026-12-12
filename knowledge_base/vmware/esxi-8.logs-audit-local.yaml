@@ -1,0 +1,38 @@
+control_id: esxi-8.logs-audit-local
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Syslog.global.auditRecord.storageEnable
+    value: true
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Syslog.global.auditRecord.storageEnable
+      | Set-AdvancedSetting -Value TRUE
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Syslog.global.auditRecord.storageEnable
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000232
+    pci_dss: 10.2.1
+  min_risk: low
+guidance:
+  prerequisites:
+  - Ensure local scratch/audit storage has sufficient free space
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Applied live without reboot. Enables local storage of ESXi security audit
+      records. | Official SCG Impact: Additional storage space consumed by logs.'
+  failure_modes:
+  - 'InvalidArgument: Expected boolean value'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

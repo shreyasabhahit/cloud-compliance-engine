@@ -1,0 +1,40 @@
+control_id: vsan-8.data-in-transit
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: storage.cluster
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vSAN Configuration, Data Services
+    config_param: N/A
+    baseline_value: Enabled
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    pci_dss: 3.3.2, 3.3.3, 3.5.1
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: vSAN Configuration, Data Services'
+  - 'Target parameter: N/A -> Baseline: Enabled'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (vSAN Configuration, Data Services): All encryption
+      comes at the cost of CPU cycles and potential storage latency. How much this
+      impacts workloads depends on a variety of factors, such as the configuration
+      of the underlying hardware and the type and frequency of storage I/O by the
+      workload.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

@@ -1,0 +1,44 @@
+control_id: vm-8.efi-boot-types
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: VM Advanced Parameters
+    config_param: bios.bootDeviceClasses
+    baseline_value: allow:hd once the guest OS is installed
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting bios.bootDeviceClasses
+      | Set-AdvancedSetting -Value "allow:hd"
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting bios.bootDeviceClasses
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+  min_risk: low
+guidance:
+  prerequisites:
+  - 'Configuration location: VM Advanced Parameters'
+  - 'Target parameter: bios.bootDeviceClasses -> Baseline: allow:hd once the guest
+    OS is installed'
+  - 'Diagnostic check: Get-VM -Name $VM | Get-AdvancedSetting bios.bootDeviceClasses'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (VM Advanced Parameters): The virtual machine
+      will no longer be able to boot from unspecified sources, which may negatively
+      impact situations where PXE boot or recovery media is required. However, the
+      parameter is easily changed at scale through PowerCLI. An alternate approach
+      is to specify denied methods, such as "deny:net"'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

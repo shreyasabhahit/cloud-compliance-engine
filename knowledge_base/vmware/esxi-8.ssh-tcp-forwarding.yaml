@@ -1,0 +1,51 @@
+control_id: esxi-8.ssh-tcp-forwarding
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: esxcli
+    config_param: N/A
+    baseline_value: 'no'
+    official_powercli_remediation: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $arguments = $ESXcli.system.ssh.server.config.set.CreateArgs()
+
+      $arguments.keyword = ''allowtcpforwarding''
+
+      $arguments.value = ''no''
+
+      $ESXcli.system.ssh.server.config.set.Invoke($arguments)'
+    official_powercli_assessment: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $ESXcli.system.ssh.server.config.list.invoke() | Where-Object {$_.Key -eq ''allowtcpforwarding''}
+      | Select-Object -ExpandProperty Value'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000230
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: esxcli'
+  - 'Target parameter: N/A -> Baseline: no'
+  - 'Diagnostic check: $ESXcli = Get-EsxCli -VMHost $ESXi -V2'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'esxcli'. Review prerequisites and site-specific
+      policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

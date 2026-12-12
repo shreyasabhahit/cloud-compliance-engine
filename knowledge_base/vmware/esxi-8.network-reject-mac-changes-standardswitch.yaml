@@ -1,0 +1,50 @@
+control_id: esxi-8.network-reject-mac-changes-standardswitch
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: network.switch
+execution:
+  action_id: set_vswitch_security_policy
+  params:
+    policy_field: macChanges
+    value: false
+    official_powercli_remediation: 'Get-VMHost -Name $ESXi | Get-VirtualSwitch -Standard
+      | Get-SecurityPolicy | Set-SecurityPolicy -MacChanges $false
+
+      Get-VMHost -Name $ESXi | Get-VirtualPortGroup -Standard | Get-SecurityPolicy
+      | Set-SecurityPolicy -MacChangesInherited $true'
+    official_powercli_assessment: 'Get-VMHost -Name $ESXi | Get-VirtualSwitch -Standard
+      | Get-SecurityPolicy | select VirtualSwitch,MacChanges
+
+      Get-VMHost -Name $ESXi | Get-VirtualPortGroup -Standard | Get-SecurityPolicy
+      | select VirtualPortGroup,MacChanges'
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000217
+    pci_dss: 1.4.3
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm guest OS NICs do not dynamically spoof MAC addresses inside the guest
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Hot-applied across Standard vSwitches on the host. Sets MAC Address Changes
+      policy to Reject. | Official SCG Impact: Some workloads, such as clustered applications,
+      network devices/functions, applications licensed by MAC address, and vCenter
+      Server Reduced Downtime Upgrade, rely on these techniques as a normal part of
+      their operation. If necessary, it is recommended to create a separate port group
+      that allows this behavior, with only authorized virtual machines connected to
+      it.'
+  failure_modes:
+  - 'NoPermission: Missing Host.Config.Network privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

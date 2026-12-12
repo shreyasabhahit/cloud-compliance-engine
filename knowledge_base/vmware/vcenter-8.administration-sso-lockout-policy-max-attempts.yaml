@@ -1,0 +1,43 @@
+control_id: vcenter-8.administration-sso-lockout-policy-max-attempts
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: management.controller
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vCenter Server SSO Configuration
+    config_param: Maximum number of failed login attempts
+    baseline_value: '5'
+    official_powercli_remediation: Get-SsoLockoutPolicy | Set-SsoLockoutPolicy -MaxFailedAttempts
+      5
+    official_powercli_assessment: Get-SsoLockoutPolicy | Select MaxFailedAttempts
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000023
+    pci_dss: 8.3.4
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: vCenter Server SSO Configuration'
+  - 'Target parameter: Maximum number of failed login attempts -> Baseline: 5'
+  - 'Diagnostic check: Get-SsoLockoutPolicy | Select MaxFailedAttempts'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'vCenter Server SSO Configuration'. Review
+      prerequisites and site-specific policies before applying; verify via a new Compliance
+      Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

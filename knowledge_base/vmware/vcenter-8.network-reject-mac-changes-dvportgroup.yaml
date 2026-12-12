@@ -1,0 +1,46 @@
+control_id: vcenter-8.network-reject-mac-changes-dvportgroup
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: network.switch
+execution:
+  action_id: set_dvs_security_policy
+  params:
+    policy_field: macChanges
+    value: false
+    official_powercli_remediation: 'Get-VDSwitch -Name $VDS | Get-VDSecurityPolicy
+      | Set-VDSecurityPolicy -MacChanges $false
+
+      Get-VDPortgroup -Name $VDPG | Get-VDSecurityPolicy | Set-VDSecurityPolicy -MacChanges
+      $false'
+    official_powercli_assessment: 'Get-VDSwitch -Name $VDS | Get-VDSecurityPolicy
+
+      Get-VDPortgroup -Name $VDPG | Get-VDSecurityPolicy'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000269
+    pci_dss: 1.4.3
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm guest OS NICs do not dynamically modify MAC addresses after boot
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Hot-applied across Distributed Virtual Portgroups. Rejects MAC address
+      changes requested by guest VMs. | Official SCG Impact: Some workloads do legitimately
+      use these network tactics and will be negatively affected by the defaults/desired
+      state.'
+  failure_modes:
+  - 'NotFound: No Distributed Virtual Portgroups present'
+  - 'NoPermission: Missing dvPortGroup.Modify privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

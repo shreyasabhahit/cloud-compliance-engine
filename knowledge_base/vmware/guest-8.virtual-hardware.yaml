@@ -1,0 +1,69 @@
+control_id: guest-8.virtual-hardware
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: system_integrity
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: VM Compatibility
+    config_param: N/A
+    baseline_value: vmx-17 or higher
+    official_powercli_remediation: '# Upgrade the VM to the latest hardware version
+      its host supports (the current maximum), via a
+
+      # VirtualMachineConfigSpec reconfigure. First verify every environment the VM
+      may run in (DR,
+
+      # secondary, standby) supports that version. Snapshot first; do not run against
+      VMware-supplied
+
+      # appliances (such as the vCenter Server Appliance).
+
+      $vmObj = Get-VM -Name $VM
+
+      $eb = Get-View (Get-View $vmObj.VMHost.ExtensionData.Parent).EnvironmentBrowser
+
+      $max = ($eb.QueryConfigOptionDescriptor() | Sort-Object { [int]($_.Key -replace
+      ''vmx-'','''') })[-1].Key
+
+      $spec = New-Object VMware.Vim.VirtualMachineConfigSpec
+
+      $spec.Version = $max   # to pin a lower version for a DR-constrained VM, set
+      e.g. "vmx-19"
+
+      $vmObj.ExtensionData.ReconfigVM_Task($spec)'
+    official_powercli_assessment: Get-VM -Name $VM | Select-Object Name, HardwareVersion,
+      @{N='BelowFloor';E={[int]($_.HardwareVersion -replace 'vmx-','') -lt 17}}
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: VM Compatibility'
+  - 'Target parameter: N/A -> Baseline: vmx-17 or higher'
+  - 'Diagnostic check: Get-VM -Name $VM | Select-Object Name, HardwareVersion, @{N=''BelowFloor'';E={[int]($_.HardwareVersion
+    -replace ''vmx-'','''') -lt 17}}'
+  impact:
+    downtime: true
+    reboot_required: true
+    notes: 'Official VMware SCG Impact (VM Compatibility): Changing VM hardware versions
+      changes device versions inside the guest, which may have repercussions. Test,
+      and remember that snapshots also capture the VM version, too, so it can be reverted.
+
+
+      Changes to the configuration of VMware-supplied virtual appliances are not supported
+      and may cause service disruptions.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

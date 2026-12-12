@@ -1,0 +1,46 @@
+control_id: esxi-8.iscsi-mutual-chap
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi iSCSI Configuration
+    config_param: Set iSCSI storage adapter authentication to "Use bidirectional CHAP"
+      and supply credentials
+    baseline_value: Enabled
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-VMHostHba | Where
+      {$_.Type -eq "Iscsi"} | Set-VMHostHba <parameters>
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-VMHostHba | Where {$_.Type
+      -eq "Iscsi"} | Select VMHost, Device, ChapType, @{N="CHAPName";E={$_.AuthenticationProperties.ChapName}}
+    action_needed: Modify if Feature in Use
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000145
+    pci_dss: 8.3.2
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi iSCSI Configuration'
+  - 'Target parameter: Set iSCSI storage adapter authentication to "Use bidirectional
+    CHAP" and supply credentials -> Baseline: Enabled'
+  - 'Diagnostic check: Get-VMHost -Name $ESXi | Get-VMHostHba | Where {$_.Type -eq
+    "Iscsi"} | Select VMHost, Device, ChapType, @{N="CHAPName";E={$_.AuthenticationProperties.ChapName}}'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'ESXi iSCSI Configuration'. Review prerequisites
+      and site-specific policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

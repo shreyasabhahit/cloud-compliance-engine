@@ -1,0 +1,50 @@
+control_id: esxi-8.tpm-configuration
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: system_integrity
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Shell
+    config_param: N/A
+    baseline_value: TPM
+    official_powercli_remediation: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $arguments = $ESXcli.system.settings.encryption.set.CreateArgs()
+
+      $arguments.mode = "TPM"
+
+      $ESXcli.system.settings.encryption.set.Invoke($arguments)'
+    official_powercli_assessment: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $ESXcli.system.settings.encryption.get.Invoke() | Select Mode'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000238
+    pci_dss: 5.2.3
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Shell'
+  - 'Target parameter: N/A -> Baseline: TPM'
+  - 'Diagnostic check: $ESXcli = Get-EsxCli -VMHost $ESXi -V2'
+  impact:
+    downtime: false
+    reboot_required: true
+    notes: 'Official VMware SCG Impact (ESXi Shell): Use of Secure Boot and TPM-enforced
+      Configuration Encryption render traditional root password recovery efforts unusable.
+      Ensure that you do not lose access to administrator accounts on ESXi.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

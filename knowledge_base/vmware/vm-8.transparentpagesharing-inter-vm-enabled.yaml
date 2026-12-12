@@ -1,0 +1,41 @@
+control_id: vm-8.transparentpagesharing-inter-vm-enabled
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: VM Advanced Parameters
+    config_param: sched.mem.pshare.salt
+    baseline_value: Not Present
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting -Name sched.mem.pshare.salt
+      | Remove-AdvancedSetting
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting sched.mem.pshare.salt
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000199
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: VM Advanced Parameters'
+  - 'Target parameter: sched.mem.pshare.salt -> Baseline: Not Present'
+  - 'Diagnostic check: Get-VM -Name $VM | Get-AdvancedSetting sched.mem.pshare.salt'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'VM Advanced Parameters'. Review prerequisites
+      and site-specific policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

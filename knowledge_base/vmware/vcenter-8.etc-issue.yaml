@@ -1,0 +1,57 @@
+control_id: vcenter-8.etc-issue
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: management.controller
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vCenter Server Advanced Settings
+    config_param: etc.issue
+    baseline_value: 'Consult your organization''s legal advisors for text that is
+      applicable to your environment.  An example is: "Authorized users only. Actual
+      or attempted unauthorized use of this system is prohibited and may result in
+      c...'
+    official_powercli_remediation: Get-AdvancedSetting -Entity $VC -Name etc.issue
+      | Set-AdvancedSetting -Value "****************************************************************************`n*
+      Authorized users only. Actual or attempted unauthorized use of this      *`n*
+      system is prohibited and may result in criminal, civil, security, or     *`n*
+      administrative proceedings and/or penalties. Use of this information     *`n*
+      system indicates consent to monitoring and recording, without notice     *`n*
+      or permission. Users have no expectation of privacy. Any information     *`n*
+      stored on or transiting this system, or obtained by monitoring and/or    *`n*
+      recording, may be disclosed to law enforcement and/or used in accordance *`n*
+      with Federal law, State statute, and organization policy. If you are not *`n*
+      an authorized user of this system, exit the system at this time.         *`n****************************************************************************`n"
+    official_powercli_assessment: Get-AdvancedSetting -Entity $VC -Name etc.issue
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: PHTN-40-000005
+  min_risk: high
+guidance:
+  prerequisites:
+  - 'Configuration location: vCenter Server Advanced Settings'
+  - 'Target parameter: etc.issue -> Baseline: Consult your organization''s legal advisors
+    for text that is applicable to your environment.  An example is: "Authorized users
+    only. Actual or attempted unauthorized use of this system is prohibited and may
+    result in c...'
+  - 'Diagnostic check: Get-AdvancedSetting -Entity $VC -Name etc.issue'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'vCenter Server Advanced Settings'. Review
+      prerequisites and site-specific policies before applying; verify via a new Compliance
+      Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

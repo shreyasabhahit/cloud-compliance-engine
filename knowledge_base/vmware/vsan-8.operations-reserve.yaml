@@ -1,0 +1,36 @@
+control_id: vsan-8.operations-reserve
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: storage.cluster
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vSAN Configuration, Reservations and Alerts
+    config_param: N/A
+    baseline_value: Enabled
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: vSAN Configuration, Reservations and Alerts'
+  - 'Target parameter: N/A -> Baseline: Enabled'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (vSAN Configuration, Reservations and Alerts):
+      Enabling this will reduce the usable capacity of the vSAN datastore.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

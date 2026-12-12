@@ -1,0 +1,40 @@
+control_id: esxi-8.hw-virtual-nic
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Net.BMCNetworkEnable
+    value: 0
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Net.BMCNetworkEnable
+      | Set-AdvancedSetting -Value 0
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Net.BMCNetworkEnable
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000250
+    pci_dss: 1.3.1, 1.4.1, 1.4.2, 1.4.4
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm OS-to-BMC virtual NIC passthrough is not intentionally used for out-of-band
+    tooling
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Applied live without host reboot. Disables host access to the server BMC
+      virtual USB NIC. | Official SCG Impact: Some third-party managed solutions may
+      require this.'
+  failure_modes:
+  - 'InvalidArgument: Expected integer 0 or 1'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

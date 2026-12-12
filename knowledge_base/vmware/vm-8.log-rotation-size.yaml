@@ -1,0 +1,38 @@
+control_id: vm-8.log-rotation-size
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: compute.instance
+execution:
+  action_id: set_vm_extra_config
+  params:
+    key: log.rotateSize
+    value: '2048000'
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting -Name log.rotateSize
+      | Remove-AdvancedSetting
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting log.rotateSize
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000205
+    pci_dss: 10.5.1
+  min_risk: low
+guidance:
+  prerequisites:
+  - User must hold VirtualMachine.Config.AdvancedConfig privilege
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied without VM downtime. Rotates vmware.log at 2 MB per file to
+      prevent disk exhaustion.
+  failure_modes:
+  - 'NoPermission: Missing VirtualMachine.Config.AdvancedConfig privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

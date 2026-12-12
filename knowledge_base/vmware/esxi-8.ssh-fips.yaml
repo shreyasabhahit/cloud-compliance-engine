@@ -1,0 +1,49 @@
+control_id: esxi-8.ssh-fips
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: encrypt_data_in_transit
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Shell
+    config_param: N/A
+    baseline_value: 'TRUE'
+    official_powercli_remediation: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $arguments = $ESXcli.system.security.fips140.ssh.set.CreateArgs()
+
+      $arguments.enable = $true
+
+      $ESXcli.system.security.fips140.ssh.set.Invoke($arguments)'
+    official_powercli_assessment: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $ESXcli.system.security.fips140.ssh.get.Invoke()'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000014
+    pci_dss: 2.2.7, 8.3.2
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Shell'
+  - 'Target parameter: N/A -> Baseline: TRUE'
+  - 'Diagnostic check: $ESXcli = Get-EsxCli -VMHost $ESXi -V2'
+  impact:
+    downtime: false
+    reboot_required: true
+    notes: Guided manual remediation at 'ESXi Shell'. Review prerequisites and site-specific
+      policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

@@ -1,0 +1,46 @@
+control_id: esxi-8.deactivate-ssh
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: minimize_attack_surface
+resource_type: compute.hypervisor
+execution:
+  action_id: manage_host_service
+  params:
+    service_id: TSM-SSH
+    state: stopped
+    policy: 'off'
+    official_powercli_remediation: 'Get-VMHostService -VMHost $ESXi | where {$_.Key
+      -eq ''TSM-SSH''} | Set-VMHostService -Policy Off
+
+      Get-VMHostService -VMHost $ESXi | where {$_.Key -eq ''TSM-SSH''} | Stop-VMHostService'
+    official_powercli_assessment: 'Get-VMHostService -VMHost $ESXi | Where-Object
+      {$_.Key -eq ''TSM-SSH'' -and $_.Running -eq ''True''}
+
+      Get-VMHostService -VMHost $ESXi | Where-Object {$_.Key -eq ''TSM-SSH'' -and
+      $_.Policy -eq ''On''}'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000193
+    pci_dss: 2.2.4
+  min_risk: low
+guidance:
+  prerequisites:
+  - Ensure no active emergency SSH maintenance depends on TSM-SSH
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Stops TSM-SSH service immediately and sets startup policy to 'off' (manual)
+      with zero VM downtime.
+  failure_modes:
+  - 'NotFound: TSM-SSH service not registered'
+  - 'NoPermission: Missing Host.Config.NetService privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

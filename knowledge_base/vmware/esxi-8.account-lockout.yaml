@@ -1,0 +1,40 @@
+control_id: esxi-8.account-lockout
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Security.AccountLockFailures
+    value: 5
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Security.AccountLockFailures
+      | Set-AdvancedSetting -Value 5
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Security.AccountLockFailures
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000005
+    pci_dss: 8.3.4
+  min_risk: low
+guidance:
+  prerequisites:
+  - User must hold Host.Config.AdvancedConfig privilege
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Applied live to ESXi host without reboot. Locks local accounts after 5
+      consecutive failed logins. | Official SCG Impact: A low threshold for login
+      failures can create an avenue for denial-of-service attacks, whether intentional
+      or unintentional, such as with SSH connection retries.'
+  failure_modes:
+  - 'InvalidArgument: Value must be an integer >= 0'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

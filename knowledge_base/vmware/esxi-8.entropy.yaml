@@ -1,0 +1,58 @@
+control_id: esxi-8.entropy
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Shell
+    config_param: N/A
+    baseline_value: disableHwrng = FALSE entropySources = 0
+    official_powercli_remediation: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $arguments = $ESXcli.system.settings.kernel.set.CreateArgs()
+
+      $arguments.setting = "disableHwrng"
+
+      $arguments.value = "FALSE"
+
+      $ESXcli.system.settings.kernel.set.invoke($arguments)
+
+      $arguments.setting = "entropySources"
+
+      $arguments.value = "0"
+
+      $ESXcli.system.settings.kernel.set.invoke($arguments)'
+    official_powercli_assessment: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $ESXcli.system.settings.kernel.list.Invoke() | Where {$_.Name -eq "disableHwrng"
+      -or $_.Name -eq "entropySources"}'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000245
+    pci_dss: 2.2.7, 3.3.2, 3.3.3, 8.3.2
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Shell'
+  - 'Target parameter: N/A -> Baseline: disableHwrng = FALSE entropySources = 0'
+  - 'Diagnostic check: $ESXcli = Get-EsxCli -VMHost $ESXi -V2'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'ESXi Shell'. Review prerequisites and site-specific
+      policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

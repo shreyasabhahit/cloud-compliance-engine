@@ -1,0 +1,38 @@
+control_id: vcenter-8.vami-updates
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: system_integrity
+resource_type: management.controller
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vCenter Server Virtual Appliance Management Interface
+    config_param: Product Version & Build Number
+    baseline_value: N/A
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    pci_dss: 6.3.3
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: vCenter Server Virtual Appliance Management Interface'
+  - 'Target parameter: Product Version & Build Number -> Baseline: N/A'
+  impact:
+    downtime: true
+    reboot_required: true
+    notes: Guided manual remediation at 'vCenter Server Virtual Appliance Management
+      Interface'. Review prerequisites and site-specific policies before applying;
+      verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

@@ -1,0 +1,48 @@
+control_id: vcenter-8.vami-time
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: management.controller
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vCenter Server Virtual Appliance Management Interface
+    config_param: VAMI, Time
+    baseline_value: 'Site-Specific or: 0.vmware.pool.ntp.org, 1.vmware.pool.ntp.org,
+      2.vmware.pool.ntp.org, 3.vmware.pool.ntp.org'
+    official_powercli_remediation: '(Get-CisService -Name "com.vmware.appliance.timesync").set("NTP")
+
+      (Get-CisService -Name "com.vmware.appliance.ntp").set("0.vmware.pool.ntp.org,1.vmware.pool.ntp.org,2.vmware.pool.ntp.org,3.vmware.pool.ntp.org")'
+    official_powercli_assessment: '(Get-CisService -Name "com.vmware.appliance.timesync").get()
+
+      (Get-CisService -Name "com.vmware.appliance.ntp").get()'
+    action_needed: Audit
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000158
+    pci_dss: 10.6.1, 10.6.2
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: vCenter Server Virtual Appliance Management Interface'
+  - 'Target parameter: VAMI, Time -> Baseline: Site-Specific or: 0.vmware.pool.ntp.org,
+    1.vmware.pool.ntp.org, 2.vmware.pool.ntp.org, 3.vmware.pool.ntp.org'
+  - 'Diagnostic check: (Get-CisService -Name "com.vmware.appliance.timesync").get()'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'vCenter Server Virtual Appliance Management
+      Interface'. Review prerequisites and site-specific policies before applying;
+      verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

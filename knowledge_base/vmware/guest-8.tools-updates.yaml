@@ -1,0 +1,42 @@
+control_id: guest-8.tools-updates
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: system_integrity
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: VM Status
+    config_param: N/A
+    baseline_value: N/A
+    official_powercli_remediation: Site-Specific. Multiple ways to update VMware Tools.
+      Drivers for vmxnet3 and pvscsi are also available via Windows Update, please
+      ensure you are importing them into tools such as WSUS.
+    official_powercli_assessment: Get-VM -Name $VM | Select-Object -Property Name,@{Name='ToolsVersion';Expression={$_.Guest.ToolsVersion}}
+    action_needed: Audit
+    is_default: 'NO'
+    vcf_compatible: true
+    pci_dss: 6.3.3
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: VM Status'
+  - 'Target parameter: N/A -> Baseline: N/A'
+  - 'Diagnostic check: Get-VM -Name $VM | Select-Object -Property Name,@{Name=''ToolsVersion'';Expression={$_.Guest.ToolsVersion}}'
+  impact:
+    downtime: true
+    reboot_required: true
+    notes: Guided manual remediation at 'VM Status'. Review prerequisites and site-specific
+      policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

@@ -1,0 +1,48 @@
+control_id: vcenter-8.network-mac-learning
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: network.switch
+execution:
+  action_id: set_dvs_portgroup_policy
+  params:
+    mode: disable_mac_learning
+    official_powercli_remediation: "$VDPGview = Get-VDPortgroup -Name $VDPG | Get-View\
+      \ \n$ConfigSpec = New-Object VMware.Vim.DVPortgroupConfigSpec\n$ConfigSpec.DefaultPortConfig\
+      \ = New-Object VMware.Vim.VMwareDVSPortSetting\n$ConfigSpec.DefaultPortConfig.MacManagementPolicy\
+      \ = New-Object VMware.Vim.DVSMacManagementPolicy\n$ConfigSpec.DefaultPortConfig.MacManagementPolicy.MacLearningPolicy\
+      \ = New-Object VMware.Vim.DVSMacLearningPolicy\n$ConfigSpec.DefaultPortConfig.MacManagementPolicy.MacLearningPolicy.Enabled\
+      \ = $false\n$ConfigSpec.ConfigVersion = $VDPGview.Config.ConfigVersion\n$VDPGview.ReconfigureDVPortgroup_Task($ConfigSpec)"
+    official_powercli_assessment: (Get-VDPortgroup -Name $VDPG).ExtensionData.Config.DefaultPortConfig.MacManagementPolicy.MacLearningPolicy
+      | Select-Object -ExpandProperty Enabled
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    pci_dss: 1.4.5
+  min_risk: low
+guidance:
+  prerequisites:
+  - 'Configuration location: Distributed Switch Port Group Settings'
+  - 'Target parameter: N/A -> Baseline: Disabled'
+  - 'Diagnostic check: (Get-VDPortgroup -Name $VDPG).ExtensionData.Config.DefaultPortConfig.MacManagementPolicy.MacLearningPolicy
+    | Select-Object -ExpandProperty Enabled'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Guided manual remediation at ''Distributed Switch Port Group Settings''.
+      Review prerequisites and site-specific policies before applying; verify via
+      a new Compliance Scan. | Official SCG Impact: Some workloads do legitimately
+      use these network tactics and will be negatively affected by the defaults/desired
+      state.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

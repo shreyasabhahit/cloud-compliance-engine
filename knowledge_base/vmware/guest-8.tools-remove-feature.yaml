@@ -1,0 +1,42 @@
+control_id: guest-8.tools-remove-feature
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: tools.conf
+    config_param: autoupgrade allow-remove-feature
+    baseline_value: 'false'
+    official_powercli_remediation: C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe
+      config set autoupgrade allow-remove-feature false
+    official_powercli_assessment: C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe
+      config get autoupgrade allow-remove-feature
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: tools.conf'
+  - 'Target parameter: autoupgrade allow-remove-feature -> Baseline: false'
+  - 'Diagnostic check: C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config
+    get autoupgrade allow-remove-feature'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (tools.conf): Administrators will need to use
+      other methods to update and reconfigure VMware Tools when needed.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

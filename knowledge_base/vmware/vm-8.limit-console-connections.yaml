@@ -1,0 +1,44 @@
+control_id: vm-8.limit-console-connections
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: restrict_unauthorized_console_snooping
+resource_type: compute.instance
+execution:
+  action_id: set_vm_extra_config
+  params:
+    key: RemoteDisplay.maxConnections
+    value: '1'
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting RemoteDisplay.maxConnections
+      | Set-AdvancedSetting -Value 1
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting RemoteDisplay.maxConnections
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000195
+  min_risk: low
+guidance:
+  prerequisites:
+  - Target VM must be registered in the vCenter inventory
+  - Active console users must be notified if multiple administrators share sessions
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Applied online via ReconfigVM_Task extraConfig. Restricts concurrent remote
+      MKS console sessions to 1, preventing unauthorized observers from viewing active
+      admin console sessions. | Official SCG Impact: May create a denial-of-service
+      condition where the console is unusable because someone is connected, or a disconnected
+      console session persists. Other products, such as VMware Cloud Director, may
+      require this set to a greater value.'
+  failure_modes:
+  - 'NoPermission: User lacks VirtualMachine.Config.AdvancedConfig privilege'
+  - 'ConcurrentAccessLimitReached: A second administrator attempting to open web/VMRC
+    console will receive a connection rejected notification'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-11-20'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-11-20T00:00:00Z'

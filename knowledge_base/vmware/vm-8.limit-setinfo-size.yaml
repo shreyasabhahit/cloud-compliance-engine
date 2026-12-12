@@ -1,0 +1,37 @@
+control_id: vm-8.limit-setinfo-size
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: resource_exhaustion_protection
+resource_type: compute.instance
+execution:
+  action_id: set_vm_extra_config
+  params:
+    key: tools.setInfo.sizeLimit
+    value: '1048576'
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting -Name tools.setInfo.sizeLimit
+      | Remove-AdvancedSetting
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting tools.setInfo.sizeLimit
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000196
+  min_risk: low
+guidance:
+  prerequisites:
+  - User must hold VirtualMachine.Config.AdvancedConfig privilege
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied without VM downtime. Caps guest-to-VMX SetInfo key-value pairs
+      at 1 MB to prevent datastore exhaustion.
+  failure_modes:
+  - 'NoPermission: Missing VirtualMachine.Config.AdvancedConfig privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

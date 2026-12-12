@@ -1,0 +1,41 @@
+control_id: vcenter-8.tls-profile
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: encrypt_data_in_transit
+resource_type: management.controller
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vSphere Client Developer Center
+    config_param: N/A
+    baseline_value: NIST_2024
+    official_powercli_remediation: N/A (Use API Explorer method in Discussion)
+    official_powercli_assessment: N/A (Use API Explorer method in Discussion)
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000009
+    pci_dss: 2.2.7, 4.2.1, 8.3.2
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: vSphere Client Developer Center'
+  - 'Target parameter: N/A -> Baseline: NIST_2024'
+  - 'Diagnostic check: N/A (Use API Explorer method in Discussion)'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (vSphere Client Developer Center): Changes
+      to cipher suites impact connectivity with external systems.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

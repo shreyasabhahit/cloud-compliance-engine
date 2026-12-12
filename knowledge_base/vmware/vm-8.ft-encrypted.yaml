@@ -1,0 +1,45 @@
+control_id: vm-8.ft-encrypted
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: encrypt_fault_tolerance_in_transit
+resource_type: compute.instance
+execution:
+  action_id: set_vm_config_field
+  params:
+    field: ftEncryptionMode
+    value: ftEncryptionRequired
+    official_powercli_remediation: "$VMview = Get-VM -Name $VM | Get-View \n$ConfigSpec\
+      \ = New-Object VMware.Vim.VirtualMachineConfigSpec\n$ConfigSpec.FtEncryptionMode\
+      \ = New-object VMware.Vim.VirtualMachineConfigSpecEncryptedFtModes\n$ConfigSpec.FtEncryptionMode\
+      \ = \"ftEncryptionRequired\" \n$VMview.ReconfigVM_Task($ConfigSpec)"
+    official_powercli_assessment: (Get-VM -Name $VM).ExtensionData.Config.FtEncryptionMode
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000204
+    pci_dss: 2.2.7, 4.2.1
+  min_risk: low
+guidance:
+  prerequisites:
+  - vSphere Native Key Provider (NKP) or an external KMS must be operational in vCenter
+  - All ESXi hosts in the cluster must support Fault Tolerance encryption
+  - Target VM must be Fault Tolerance protected or configured for FT
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied online via ReconfigVM_Task. If FT is enabled and destination host
+      lacks encryption keys, failover will be blocked rather than falling back to
+      cleartext.
+  failure_modes:
+  - 'InvalidPowerState: Target VM is in an unsupported power transition state'
+  - 'NoPermission: User lacks VirtualMachine.Config.AdvancedConfig privilege'
+  - 'DisallowedOperationOnTarget: Host cluster does not have encryption keys configured'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-11-20'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-11-20T00:00:00Z'

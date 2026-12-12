@@ -1,0 +1,61 @@
+control_id: guest-8.tools-enable-syslog
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: tools.conf
+    config_param: logging vmsvc.handler
+    baseline_value: syslog
+    official_powercli_remediation: 'C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe
+      config set logging vmsvc.handler syslog
+
+      C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config set logging
+      toolboxcmd.handler syslog
+
+      C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config set logging
+      vgauthsvc.handler syslog
+
+      C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config set logging
+      vmtoolsd.handler syslog'
+    official_powercli_assessment: 'C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe
+      config get logging vmsvc.handler
+
+      C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config get logging
+      toolboxcmd.handler
+
+      C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config get logging
+      vgauthsvc.handler
+
+      C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config get logging
+      vmtoolsd.handler'
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    pci_dss: 10.2.1, 10.3.3
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: tools.conf'
+  - 'Target parameter: logging vmsvc.handler -> Baseline: syslog'
+  - 'Diagnostic check: C:\Program Files\VMware\VMware Tools\VMwareToolboxCmd.exe config
+    get logging vmsvc.handler'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (tools.conf): Processes that rely on these
+      files being in a default location will need to be updated.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

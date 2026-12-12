@@ -1,0 +1,44 @@
+control_id: vcenter-8.fips-enable
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: encrypt_data_in_transit
+resource_type: management.controller
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: API/PowerCLI
+    config_param: N/A
+    baseline_value: 'true'
+    official_powercli_remediation: '$spec = Initialize-SystemSecurityGlobalFipsUpdateSpec
+      -Enabled $true
+
+      Invoke-SetSystemGlobalFips -SystemSecurityGlobalFipsUpdateSpec $spec'
+    official_powercli_assessment: Invoke-GetSystemGlobalFips
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000077
+    pci_dss: 2.2.7, 4.2.1, 8.3.2
+  min_risk: low
+guidance:
+  prerequisites:
+  - 'Configuration location: API/PowerCLI'
+  - 'Target parameter: N/A -> Baseline: true'
+  - 'Diagnostic check: Invoke-GetSystemGlobalFips'
+  impact:
+    downtime: false
+    reboot_required: true
+    notes: 'Official VMware SCG Impact (API/PowerCLI): Certain cipher suites will
+      become unavailable and may impact interoperability.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

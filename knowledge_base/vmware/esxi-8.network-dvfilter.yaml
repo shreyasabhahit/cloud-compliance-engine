@@ -1,0 +1,38 @@
+control_id: esxi-8.network-dvfilter
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Net.DVFilterBindIpAddress
+    value: ''
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Net.DVFilterBindIpAddress
+      | Set-AdvancedSetting -Value ""
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Net.DVFilterBindIpAddress
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000219
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm NSX / third-party DVFilter slowpath appliances do not require a bound
+    IP on this host
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied live without reboot. Clears Net.DVFilterBindIpAddress to disable
+      external DVFilter slowpath binding.
+  failure_modes:
+  - 'InvalidArgument: Expected string'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

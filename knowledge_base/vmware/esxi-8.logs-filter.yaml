@@ -1,0 +1,50 @@
+control_id: esxi-8.logs-filter
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Advanced System Settings
+    config_param: N/A
+    baseline_value: 'false'
+    official_powercli_remediation: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $arguments = $esxcli.system.syslog.config.logfilter.set.CreateArgs()
+
+      $arguments.logfilteringenabled = $false
+
+      $ESXcli.system.syslog.config.logfilter.set.invoke($arguments)'
+    official_powercli_assessment: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $ESXcli.system.syslog.config.logfilter.get.invoke() | Select -ExpandProperty
+      LogFilteringEnabled'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000246
+    pci_dss: 10.2.1
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Advanced System Settings'
+  - 'Target parameter: N/A -> Baseline: false'
+  - 'Diagnostic check: $ESXcli = Get-EsxCli -VMHost $ESXi -V2'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'ESXi Advanced System Settings'. Review prerequisites
+      and site-specific policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

@@ -1,0 +1,144 @@
+{
+  "provider": "aws",
+  "frameworks": [
+    {
+      "id": "CIS-AWS-3.0",
+      "name": "CIS Amazon Web Services Foundations Benchmark v3.0.0",
+      "version": "3.0.0",
+      "category": "security",
+      "description": "The CIS AWS Foundations Benchmark provides prescriptive guidance for establishing a secure baseline configuration for AWS environments.",
+      "requirements": [
+        {
+          "id": "1.1",
+          "title": "Avoid the use of the root user",
+          "description": "The root user account has unrestricted access to all resources. Avoid daily use and set up proper IAM users or IAM Identity Center.",
+          "severity": "critical",
+          "control_family": "IAM",
+          "check_ids": ["iam_root_last_used", "iam_root_mfa_enabled", "iam_root_hardware_mfa_enabled"]
+        },
+        {
+          "id": "1.4",
+          "title": "Ensure access keys are rotated every 90 days or less",
+          "description": "Access keys should be rotated regularly to reduce the risk of compromised keys.",
+          "severity": "high",
+          "control_family": "IAM",
+          "check_ids": ["iam_user_access_key_old", "iam_rotate_access_key_90_days"]
+        },
+        {
+          "id": "1.5",
+          "title": "Ensure MFA is enabled for all IAM users with a console password",
+          "description": "Multi-Factor Authentication (MFA) adds an extra layer of protection on top of a username and password.",
+          "severity": "critical",
+          "control_family": "IAM",
+          "check_ids": ["iam_user_mfa_enabled_console_access", "iam_mfa_enabled_console_access"]
+        },
+        {
+          "id": "2.1",
+          "title": "Ensure S3 buckets have default encryption enabled",
+          "description": "All S3 buckets should have default server-side encryption enabled (SSE-S3 or SSE-KMS).",
+          "severity": "high",
+          "control_family": "Storage",
+          "check_ids": ["s3_bucket_default_encryption", "s3_bucket_server_side_encryption"]
+        },
+        {
+          "id": "2.2",
+          "title": "Ensure S3 buckets block public access",
+          "description": "S3 Public Access Block should be enabled at the bucket level or account level to prevent public data exposure.",
+          "severity": "critical",
+          "control_family": "Storage",
+          "check_ids": ["s3_bucket_public_access_block", "s3_bucket_no_mfa_delete"]
+        },
+        {
+          "id": "2.3",
+          "title": "Ensure EBS volume encryption is enabled in all regions",
+          "description": "Default encryption should be enabled for new EBS volumes and snapshot copies.",
+          "severity": "medium",
+          "control_family": "Storage",
+          "check_ids": ["ec2_ebs_volume_encryption", "ec2_ebs_default_encryption"]
+        },
+        {
+          "id": "3.1",
+          "title": "Ensure CloudTrail is enabled in all regions",
+          "description": "CloudTrail tracks user activity and API usage across AWS infrastructure.",
+          "severity": "critical",
+          "control_family": "Monitoring",
+          "check_ids": ["cloudtrail_multi_region", "cloudtrail_status", "cloudtrail_s3_dataevents_write_enabled"]
+        },
+        {
+          "id": "3.2",
+          "title": "Ensure CloudTrail log file validation is enabled",
+          "description": "Log file integrity validation helps determine whether a log file was modified or deleted after CloudTrail delivered it.",
+          "severity": "high",
+          "control_family": "Monitoring",
+          "check_ids": ["cloudtrail_validation_enabled", "cloudtrail_kms_encryption_enabled"]
+        },
+        {
+          "id": "4.1",
+          "title": "Ensure no security groups allow ingress from 0.0.0.0/0 to port 22",
+          "description": "Disallow unrestricted SSH access from anywhere on the internet.",
+          "severity": "critical",
+          "control_family": "Network",
+          "check_ids": ["ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_22", "vpc_securitygroup_allow_ingress_from_internet_to_tcp_port_22"]
+        },
+        {
+          "id": "4.2",
+          "title": "Ensure no security groups allow ingress from 0.0.0.0/0 to port 3389",
+          "description": "Disallow unrestricted RDP access from anywhere on the internet.",
+          "severity": "critical",
+          "control_family": "Network",
+          "check_ids": ["ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_3389", "vpc_securitygroup_allow_ingress_from_internet_to_tcp_port_3389"]
+        },
+        {
+          "id": "4.3",
+          "title": "Ensure VPC flow logging is enabled in all VPCs",
+          "description": "VPC flow logs capture information about IP traffic going to and from network interfaces in your VPC.",
+          "severity": "medium",
+          "control_family": "Network",
+          "check_ids": ["vpc_flow_logs_enabled"]
+        }
+      ]
+    },
+    {
+      "id": "AWS-FSBP-1.0",
+      "name": "AWS Foundational Security Best Practices v1.0.0",
+      "version": "1.0.0",
+      "category": "security",
+      "description": "The AWS Foundational Security Best Practices standard is a set of controls that detect when your AWS accounts and resources deviate from security best practices.",
+      "requirements": [
+        {
+          "id": "IAM.1",
+          "title": "IAM policies should not allow full '*' administrative privileges",
+          "description": "Ensure customer managed IAM policies only grant necessary permissions following the principle of least privilege.",
+          "severity": "high",
+          "control_family": "IAM",
+          "check_ids": ["iam_policy_no_administrative_privileges", "iam_no_custom_policy_permissive_role_assumption"]
+        },
+        {
+          "id": "EC2.1",
+          "title": "Amazon EBS snapshots should not be publicly restorable",
+          "description": "Ensure EBS volume snapshots are private and not shared publicly with all AWS accounts.",
+          "severity": "critical",
+          "control_family": "Compute",
+          "check_ids": ["ec2_ebs_public_snapshot", "ec2_ebs_snapshots_encrypted"]
+        },
+        {
+          "id": "EC2.2",
+          "title": "VPC default security group should restrict all inbound and outbound traffic",
+          "description": "Configuring default security groups with no rules prevents accidental exposure if an instance is attached without custom security groups.",
+          "severity": "medium",
+          "control_family": "Network",
+          "check_ids": ["ec2_securitygroup_default_restrict_traffic", "vpc_default_security_group_closed"]
+        },
+        {
+          "id": "S3.1",
+          "title": "S3 Block Public Access setting should be enabled",
+          "description": "All S3 buckets must enforce strict Public Access Block settings.",
+          "severity": "critical",
+          "control_family": "Storage",
+          "check_ids": ["s3_bucket_public_access_block", "s3_account_level_public_access_blocks_periodic"]
+        }
+      ]
+    }
+  ]
+}
+

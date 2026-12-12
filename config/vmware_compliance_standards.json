@@ -1,0 +1,993 @@
+{
+  "frameworks": [
+    {
+      "id": "CIS-8.1",
+      "name": "CIS Controls 8.1",
+      "version": "8.1",
+      "category": "security",
+      "description": "Center for Internet Security Critical Security Controls v8.1 (vSphere Baseline)",
+      "requirements": [
+        {
+          "id": "3.3",
+          "title": "Configure Data Access Control & Storage Encryption",
+          "description": "Configure access control lists and storage encryption on datastores and VM virtual disks.",
+          "severity": "high",
+          "control_family": "Data Protection",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        },
+        {
+          "id": "4.1",
+          "title": "Establish Baseline Secure Configurations",
+          "description": "Establish and maintain secure configurations across vCenter, ESXi hosts, and Virtual Machines.",
+          "severity": "high",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12",
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_vm_vtpm_enabled"
+          ]
+        },
+        {
+          "id": "4.8",
+          "title": "Uninstall or Disable Unnecessary Services",
+          "description": "Disable unnecessary services like ESXi host SSH daemons and enforce shell timeouts.",
+          "severity": "medium",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "5.1",
+          "title": "Establish Secure Inventory Process",
+          "description": "Maintain virtual machine snapshot hygiene and avoid obsolete snapshot retention.",
+          "severity": "medium",
+          "control_family": "Asset Management",
+          "check_ids": [
+            "vsphere_vm_old_snapshots_check"
+          ]
+        },
+        {
+          "id": "8.1",
+          "title": "Establish Time Synchronization Process",
+          "description": "Ensure NTP time synchronization is active across all ESXi hypervisors.",
+          "severity": "high",
+          "control_family": "Logging & Monitoring",
+          "check_ids": [
+            "vsphere_esxi_ntp_configured"
+          ]
+        },
+        {
+          "id": "12.1",
+          "title": "Manage Network Security Controls",
+          "description": "Harden Virtual Distributed Switches by disabling promiscuous mode and forged transmits.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NIST-800-53-R5",
+      "name": "NIST SP 800-53 Rev 5",
+      "version": "Rev 5",
+      "category": "security",
+      "description": "NIST Special Publication 800-53 Security and Privacy Controls for vSphere",
+      "requirements": [
+        {
+          "id": "AC-2",
+          "title": "Account & Access Management",
+          "description": "Enforce ESXi Lockdown mode to prevent direct unauthenticated root access.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled"
+          ]
+        },
+        {
+          "id": "AC-3",
+          "title": "Access Enforcement & Remote Shells",
+          "description": "Restrict interactive management shells and disable unneeded SSH interfaces.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "vsphere_vcenter_shell_timeout",
+            "vsphere_esxi_ssh_disabled"
+          ]
+        },
+        {
+          "id": "AC-4",
+          "title": "Information Flow Enforcement",
+          "description": "Control network traffic flows across Virtual Distributed PortGroups.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "AU-8",
+          "title": "Time Stamps & NTP Synchronization",
+          "description": "Synchronize internal system clocks across ESXi hypervisor hosts using NTP.",
+          "severity": "medium",
+          "control_family": "Audit & Accountability",
+          "check_ids": [
+            "vsphere_esxi_ntp_configured"
+          ]
+        },
+        {
+          "id": "SC-8",
+          "title": "Transmission Confidentiality & TLS",
+          "description": "Enforce TLS 1.2 or higher for management and vCenter API communication.",
+          "severity": "high",
+          "control_family": "System and Communications Protection",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "SC-28",
+          "title": "Protection of Information at Rest",
+          "description": "Encrypt storage volume datastores and guest VM virtual disk files.",
+          "severity": "high",
+          "control_family": "System and Communications Protection",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled",
+            "vsphere_vm_vtpm_enabled"
+          ]
+        },
+        {
+          "id": "SI-12",
+          "title": "Information Handling & Snapshot Retention",
+          "description": "Enforce snapshot retention policies to prevent stale virtual disk states.",
+          "severity": "medium",
+          "control_family": "System and Information Integrity",
+          "check_ids": [
+            "vsphere_vm_old_snapshots_check"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PCI-DSS-4.0",
+      "name": "PCI DSS v4.0",
+      "version": "4.0",
+      "category": "compliance",
+      "description": "Payment Card Industry Data Security Standard v4.0 for vSphere Infrastructure",
+      "requirements": [
+        {
+          "id": "Req-1.2",
+          "title": "Network Boundary & Virtual Switch Policies",
+          "description": "Restrict promiscuous mode and forged MAC transmissions on virtual portgroups.",
+          "severity": "high",
+          "control_family": "Network Security Controls",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "Req-2.2",
+          "title": "System Components Configuration & Hardening",
+          "description": "Enforce lockdown mode, shell timeouts, and disable SSH daemons.",
+          "severity": "high",
+          "control_family": "Apply Secure Configurations",
+          "check_ids": [
+            "vsphere_vcenter_shell_timeout",
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_esxi_lockdown_mode_enabled"
+          ]
+        },
+        {
+          "id": "Req-3.4",
+          "title": "Protect Stored Cardholder Data",
+          "description": "Encrypt Datastores and VM virtual disks containing sensitive data.",
+          "severity": "critical",
+          "control_family": "Account Data Protection",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        },
+        {
+          "id": "Req-4.1",
+          "title": "Strong Cryptography for Management Traffic",
+          "description": "Enforce TLS 1.2+ encryption for all vCenter management API calls.",
+          "severity": "high",
+          "control_family": "Transit Protection",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "Req-10.4",
+          "title": "Time Synchronization Integrity",
+          "description": "Use NTP time synchronization across all ESXi hypervisors.",
+          "severity": "medium",
+          "control_family": "Logging & Monitoring",
+          "check_ids": [
+            "vsphere_esxi_ntp_configured"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ISO-27001-2022",
+      "name": "ISO/IEC 27001:2022",
+      "version": "2022",
+      "category": "security",
+      "description": "Information Security Management System Controls for vSphere",
+      "requirements": [
+        {
+          "id": "A.8.9",
+          "title": "Configuration Management",
+          "description": "Maintain hardened configurations on hypervisors and vCenter management.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "vsphere_vcenter_shell_timeout",
+            "vsphere_esxi_lockdown_mode_enabled"
+          ]
+        },
+        {
+          "id": "A.8.12",
+          "title": "Data Leakage Prevention & At-Rest Encryption",
+          "description": "Protect storage media with datastore and VMDK encryption.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled",
+            "vsphere_vm_vtpm_enabled"
+          ]
+        },
+        {
+          "id": "A.8.20",
+          "title": "Network Security & Switch Controls",
+          "description": "Secure virtual networking interfaces against unauthorized frame injection.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "A.8.24",
+          "title": "Use of Cryptography",
+          "description": "Enforce strong TLS version 1.2+ for API administration.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "A.8.17",
+          "title": "Clock Synchronization",
+          "description": "Synchronize host clocks using reliable NTP sources.",
+          "severity": "medium",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "vsphere_esxi_ntp_configured"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SOC-2-Type-II",
+      "name": "SOC 2 Type II",
+      "version": "2023",
+      "category": "compliance",
+      "description": "AICPA SOC 2 Trust Services Criteria for vSphere Infrastructure",
+      "requirements": [
+        {
+          "id": "CC6.1",
+          "title": "Logical Access Controls",
+          "description": "Restrict hypervisor administrative interfaces, SSH services, and shell access.",
+          "severity": "high",
+          "control_family": "Logical and Physical Access Controls",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "CC6.6",
+          "title": "Boundary Protection & Virtual Network Security",
+          "description": "Prevent eavesdropping by disabling promiscuous mode on virtual portgroups.",
+          "severity": "high",
+          "control_family": "Logical and Physical Access Controls",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "CC6.7",
+          "title": "Transmission Encryption",
+          "description": "Encrypt data in transit across management interfaces via TLS 1.2+.",
+          "severity": "high",
+          "control_family": "System Operations",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "CC6.8",
+          "title": "Data at Rest Encryption",
+          "description": "Encrypt stored virtual disk files and hypervisor datastores.",
+          "severity": "high",
+          "control_family": "System Operations",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled",
+            "vsphere_vm_vtpm_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HIPAA-Security-Rule",
+      "name": "HIPAA Security Rule",
+      "version": "45 CFR Part 160/164",
+      "category": "regulatory",
+      "description": "Health Insurance Portability and Accountability Act Security Rule for vSphere",
+      "requirements": [
+        {
+          "id": "164.312(a)(2)(iv)",
+          "title": "Encryption and Decryption",
+          "description": "Implement encryption on datastores and virtual machines storing ePHI.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        },
+        {
+          "id": "164.312(e)(1)",
+          "title": "Transmission Security",
+          "description": "Encrypt ePHI in motion over management networks using TLS 1.2+.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "164.312(b)",
+          "title": "Audit Controls & Time Synchronization",
+          "description": "Maintain precise NTP time stamps for hypervisor security audit logs.",
+          "severity": "medium",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "vsphere_esxi_ntp_configured"
+          ]
+        },
+        {
+          "id": "164.312(a)(1)",
+          "title": "Access Control",
+          "description": "Limit hypervisor access through Lockdown mode and SSH restrictions.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_esxi_ssh_disabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GDPR-Article-32",
+      "name": "GDPR Article 32",
+      "version": "EU 2016/679",
+      "category": "regulatory",
+      "description": "Security of Personal Data Processing under GDPR Article 32",
+      "requirements": [
+        {
+          "id": "Art-32(1)(a)",
+          "title": "Pseudonymisation and Encryption of Personal Data",
+          "description": "Ensure encryption of personal data stored in datastores and virtual disk files.",
+          "severity": "high",
+          "control_family": "Security of Processing",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        },
+        {
+          "id": "Art-32(1)(b)",
+          "title": "Confidentiality & System Hardening",
+          "description": "Ensure ongoing confidentiality of management systems via TLS and host lockdown.",
+          "severity": "high",
+          "control_family": "Security of Processing",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12",
+            "vsphere_esxi_lockdown_mode_enabled"
+          ]
+        },
+        {
+          "id": "Art-32(1)(c)",
+          "title": "Availability & Snapshot Hygiene",
+          "description": "Maintain snapshot retention policies to prevent storage degradation.",
+          "severity": "medium",
+          "control_family": "Security of Processing",
+          "check_ids": [
+            "vsphere_vm_old_snapshots_check"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CSA-CCM-v4",
+      "name": "CSA Cloud Controls Matrix v4",
+      "version": "v4.0",
+      "category": "security",
+      "description": "Cloud Security Alliance CCM v4 Controls for VMware Environments",
+      "requirements": [
+        {
+          "id": "DCS-01",
+          "title": "Data Security & Encryption",
+          "description": "Encrypt data stored in virtual disks and underlying storage datastores.",
+          "severity": "high",
+          "control_family": "Data Security & Information Lifecycle Management",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        },
+        {
+          "id": "IVS-01",
+          "title": "Infrastructure & Virtualization Hardening",
+          "description": "Secure virtual hypervisors, enforce lockdown mode, and provision vTPM modules.",
+          "severity": "high",
+          "control_family": "Infrastructure & Virtualization Security",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_vm_vtpm_enabled"
+          ]
+        },
+        {
+          "id": "IPY-01",
+          "title": "Network Security & Traffic Isolation",
+          "description": "Prevent packet sniffing by rejecting promiscuous mode and forged transmits.",
+          "severity": "high",
+          "control_family": "Infrastructure & Virtualization Security",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "SEF-01",
+          "title": "Time Synchronization",
+          "description": "Ensure NTP time sources are configured across all hypervisor nodes.",
+          "severity": "medium",
+          "control_family": "Security Incident Management",
+          "check_ids": [
+            "vsphere_esxi_ntp_configured"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ENISA-Cloud-Security",
+      "name": "ENISA Guidelines for Cloud Security",
+      "version": "v2.0",
+      "category": "security",
+      "description": "European Union Agency for Cybersecurity Technical Guidelines for vSphere",
+      "requirements": [
+        {
+          "id": "ENISA-SEC-01",
+          "title": "Hypervisor Hardening",
+          "description": "Harden ESXi host hypervisors and vCenter management appliances.",
+          "severity": "high",
+          "control_family": "Virtualization Security",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "ENISA-SEC-02",
+          "title": "Virtual Network Segregation",
+          "description": "Enforce virtual portgroup security policies against promiscuous traffic.",
+          "severity": "high",
+          "control_family": "Network Protection",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "ENISA-SEC-03",
+          "title": "Encryption & Cryptography",
+          "description": "Apply strong encryption to datastores, virtual disks, and API connections.",
+          "severity": "high",
+          "control_family": "Cryptography",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled",
+            "vsphere_vcenter_tls_version_12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FedRAMP-Moderate",
+      "name": "FedRAMP Moderate Baseline",
+      "version": "Rev 5",
+      "category": "compliance",
+      "description": "Federal Risk and Authorization Management Program Moderate Security Controls",
+      "requirements": [
+        {
+          "id": "AC-17",
+          "title": "Remote Access Controls",
+          "description": "Restrict interactive remote shell access on hypervisors and vCenter.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "SC-13",
+          "title": "Cryptographic Protection",
+          "description": "Implement FIPS-compliant cryptography for datastores and TLS connections.",
+          "severity": "high",
+          "control_family": "System and Communications Protection",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled",
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "SC-7",
+          "title": "Boundary Protection",
+          "description": "Protect virtual switch boundaries against forged network traffic.",
+          "severity": "high",
+          "control_family": "System and Communications Protection",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FISMA-High",
+      "name": "FISMA High Baseline",
+      "version": "Rev 5",
+      "category": "compliance",
+      "description": "Federal Information Security Modernization Act High Impact Controls",
+      "requirements": [
+        {
+          "id": "AC-2",
+          "title": "Account & Session Enforcement",
+          "description": "Enforce strict host lockdown mode and session timeouts.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "SC-8",
+          "title": "Data Transmission Protection",
+          "description": "Protect all API transmission channels using TLS 1.2 or higher.",
+          "severity": "high",
+          "control_family": "System and Communications Protection",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "SC-28",
+          "title": "Protection of Information at Rest",
+          "description": "Encrypt all storage datastores and guest VM virtual disks.",
+          "severity": "critical",
+          "control_family": "System and Communications Protection",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled",
+            "vsphere_vm_vtpm_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DISA-STIG-v2",
+      "name": "DISA STIG Security Guide",
+      "version": "v2",
+      "category": "security",
+      "description": "Department of Defense DISA STIG for VMware vSphere",
+      "requirements": [
+        {
+          "id": "V-220601",
+          "title": "ESXi Lockdown Mode Enabled",
+          "description": "The ESXi host must have Lockdown Mode enabled to prevent direct root access.",
+          "severity": "high",
+          "control_family": "Hypervisor Security",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled"
+          ]
+        },
+        {
+          "id": "V-220602",
+          "title": "ESXi SSH Service Disabled",
+          "description": "The ESXi host must disable SSH services when not actively performing maintenance.",
+          "severity": "medium",
+          "control_family": "Hypervisor Security",
+          "check_ids": [
+            "vsphere_esxi_ssh_disabled"
+          ]
+        },
+        {
+          "id": "V-220603",
+          "title": "vCenter Appliance BASH Shell Timeout",
+          "description": "The vCenter Appliance BASH shell timeout must be set to 600 seconds or less.",
+          "severity": "medium",
+          "control_family": "Management Security",
+          "check_ids": [
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "V-220604",
+          "title": "vCenter TLS 1.2+ Enforced",
+          "description": "vCenter Server must enforce TLS 1.2 or higher for all client management API calls.",
+          "severity": "high",
+          "control_family": "Management Security",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "V-220605",
+          "title": "Virtual Switch Promiscuous Mode Disabled",
+          "description": "Virtual Distributed PortGroups must reject Promiscuous Mode requests.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled"
+          ]
+        },
+        {
+          "id": "V-220606",
+          "title": "Virtual Switch Forged Transmits Rejected",
+          "description": "Virtual Distributed PortGroups must reject Forged Transmit requests.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "V-220607",
+          "title": "Datastore and VM Disk Encryption",
+          "description": "Datastores and virtual machine virtual disk files must be encrypted.",
+          "severity": "high",
+          "control_family": "Storage Security",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        },
+        {
+          "id": "V-220608",
+          "title": "Virtual TPM 2.0 Provisioned",
+          "description": "Virtual Machines processing sensitive workloads must have a vTPM 2.0 module.",
+          "severity": "medium",
+          "control_family": "Virtual Machine Security",
+          "check_ids": [
+            "vsphere_vm_vtpm_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ASVS-4.0",
+      "name": "OWASP ASVS 4.0",
+      "version": "4.0.3",
+      "category": "security",
+      "description": "OWASP Application Security Verification Standard for Infrastructure Component Interfaces",
+      "requirements": [
+        {
+          "id": "V9.1",
+          "title": "Communications Security",
+          "description": "Verify TLS 1.2+ is enforced on infrastructure API endpoints.",
+          "severity": "high",
+          "control_family": "Communications",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12"
+          ]
+        },
+        {
+          "id": "V14.2",
+          "title": "Infrastructure Configuration Hardening",
+          "description": "Verify hypervisor access restrictions and management shell timeouts.",
+          "severity": "high",
+          "control_family": "Configuration",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "V6.2",
+          "title": "Stored Data Protection",
+          "description": "Verify encryption of underlying persistent datastores.",
+          "severity": "high",
+          "control_family": "Data Protection",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HITRUST-CSF-v11",
+      "name": "HITRUST CSF v11",
+      "version": "v11.1",
+      "category": "compliance",
+      "description": "HITRUST Common Security Framework for Healthcare & Enterprise vSphere Deployments",
+      "requirements": [
+        {
+          "id": "09.m",
+          "title": "Management of Storage Media & Encryption",
+          "description": "Implement encryption on storage datastores and guest VM disk partitions.",
+          "severity": "high",
+          "control_family": "Physical and Environmental Security",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        },
+        {
+          "id": "09.ab",
+          "title": "Network Protection & Traffic Segregation",
+          "description": "Prevent MAC spoofing and packet interception on virtual portgroups.",
+          "severity": "high",
+          "control_family": "Communications and Operations Management",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "01.b",
+          "title": "User Identification & Access Management",
+          "description": "Restrict ESXi hypervisor direct logins via Lockdown Mode and disabled SSH.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_esxi_ssh_disabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NERC-CIP-005",
+      "name": "NERC CIP-005",
+      "version": "CIP-005-6",
+      "category": "regulatory",
+      "description": "NERC Cyber Security - Electronic Security Perimeter Controls for vSphere",
+      "requirements": [
+        {
+          "id": "CIP-005-2.R1",
+          "title": "Electronic Access Controls",
+          "description": "Harden management access interfaces and restrict unauthorized network promiscuity.",
+          "severity": "high",
+          "control_family": "Perimeter Security",
+          "check_ids": [
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_vcenter_shell_timeout",
+            "vsphere_network_promiscuous_mode_disabled"
+          ]
+        },
+        {
+          "id": "CIP-005-2.R2",
+          "title": "Interactive Remote Access Management",
+          "description": "Enforce strong TLS encryption and hypervisor lockdown mode for remote administration.",
+          "severity": "high",
+          "control_family": "Perimeter Security",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12",
+            "vsphere_esxi_lockdown_mode_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RBI-Cyber-Security",
+      "name": "RBI Cyber Security Framework",
+      "version": "2023",
+      "category": "regulatory",
+      "description": "Reserve Bank of India Master Direction on IT Framework & Cyber Security for Banks/NBFCs",
+      "requirements": [
+        {
+          "id": "G-1.1",
+          "title": "Access Control & Privilege Management",
+          "description": "Restrict hypervisor administrative accounts using Lockdown mode and SSH disabling.",
+          "severity": "high",
+          "control_family": "Access Management",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_esxi_ssh_disabled"
+          ]
+        },
+        {
+          "id": "G-2.1",
+          "title": "Network Security & Traffic Segregation",
+          "description": "Protect virtual network boundaries against promiscuous sniffing and forged frames.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "G-3.1",
+          "title": "Data Protection at Rest & Transit",
+          "description": "Encrypt datastores, virtual disks, and API management traffic via TLS 1.2+.",
+          "severity": "high",
+          "control_family": "Data Security",
+          "check_ids": [
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled",
+            "vsphere_vcenter_tls_version_12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "IRAP-PROTECTED",
+      "name": "IRAP PROTECTED Baseline",
+      "version": "2023",
+      "category": "compliance",
+      "description": "Australian Information Security Manual (ISM) IRAP PROTECTED Controls for vSphere",
+      "requirements": [
+        {
+          "id": "ISM-0380",
+          "title": "Hypervisor & VM Hardening",
+          "description": "Enforce ESXi Lockdown mode and provision hardware-backed vTPM 2.0 modules.",
+          "severity": "high",
+          "control_family": "Virtualization Security",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_vm_vtpm_enabled"
+          ]
+        },
+        {
+          "id": "ISM-0460",
+          "title": "Network Segregation & Interface Control",
+          "description": "Ensure virtual switches reject unauthorized promiscuous packet captures.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "ISM-0980",
+          "title": "Approved Cryptographic Controls",
+          "description": "Enforce approved encryption standards on datastores and TLS interfaces.",
+          "severity": "high",
+          "control_family": "Cryptography",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12",
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "KISA-ISMS-P",
+      "name": "KISA ISMS-P",
+      "version": "2023",
+      "category": "regulatory",
+      "description": "Korea Information Security & Personal Information Management System Controls",
+      "requirements": [
+        {
+          "id": "2.6.1",
+          "title": "System Hardening & Access Management",
+          "description": "Harden hypervisor access privileges and enforce shell inactivity timeouts.",
+          "severity": "high",
+          "control_family": "System Security",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "2.7.1",
+          "title": "Network Security Controls",
+          "description": "Secure virtual portgroup security policies against spoofed frame injection.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "2.9.1",
+          "title": "Cryptographic Protection",
+          "description": "Apply encryption to sensitive datastores, virtual disks, and API management traffic.",
+          "severity": "high",
+          "control_family": "Cryptography",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12",
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TISAX-AL3",
+      "name": "TISAX Assessment Level 3",
+      "version": "v5.1",
+      "category": "compliance",
+      "description": "Trusted Information Security Assessment Exchange (TISAX) High Protection Level",
+      "requirements": [
+        {
+          "id": "TISAX-5.1",
+          "title": "Technical Compliance & Configuration Hardening",
+          "description": "Enforce strict ESXi lockdown mode, disable SSH daemons, and limit shell timeouts.",
+          "severity": "high",
+          "control_family": "Information Security",
+          "check_ids": [
+            "vsphere_esxi_lockdown_mode_enabled",
+            "vsphere_esxi_ssh_disabled",
+            "vsphere_vcenter_shell_timeout"
+          ]
+        },
+        {
+          "id": "TISAX-5.2",
+          "title": "Network Boundary & Interface Protection",
+          "description": "Protect virtual network boundaries from unauthorized promiscuous traffic capture.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "vsphere_network_promiscuous_mode_disabled",
+            "vsphere_network_forged_transmits_rejected"
+          ]
+        },
+        {
+          "id": "TISAX-5.3",
+          "title": "Cryptography & Data Protection at Rest",
+          "description": "Enforce strong encryption on storage datastores, virtual disks, and vCenter management.",
+          "severity": "high",
+          "control_family": "Cryptography",
+          "check_ids": [
+            "vsphere_vcenter_tls_version_12",
+            "vsphere_datastore_encryption_enabled",
+            "vsphere_vm_encryption_enabled"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+control_id: esxi-8.firewall-restrict-access
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Firewall Configuration
+    config_param: N/A
+    baseline_value: Connections allowed only from authorized infrastructure and administration
+      workstations
+    official_powercli_remediation: '# This is an example which you will want to customize!
+
+      $ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      # Deactivate firewall temporarily so we don''t lose connectivity
+
+      $arguments = $ESXcli.network.firewall.set.CreateArgs()
+
+      $arguments.enabled = $false
+
+      $ESXcli.network.firewall.set.Invoke($arguments)
+
+
+      # Unset the "allow all" flag
+
+      $arguments = $ESXcli.network.firewall.ruleset.set.CreateArgs()
+
+      $arguments.allowedall = $false
+
+      $arguments.rulesetid = "sshServer"
+
+      $ESXcli.network.firewall.ruleset.set.Invoke($arguments)
+
+
+      # Add an IP range
+
+      $arguments = $ESXcli.network.firewall.ruleset.allowedip.add.CreateArgs()
+
+      $arguments.ipaddress = "192.168.0.0/16"
+
+      $arguments.rulesetid = "sshServer"
+
+      $ESXcli.network.firewall.ruleset.allowedip.add.Invoke($arguments)
+
+
+      # Enable the firewall
+
+      $arguments = $ESXcli.network.firewall.set.CreateArgs()
+
+      $arguments.enabled = $true
+
+      $ESXcli.network.firewall.set.Invoke($arguments)'
+    official_powercli_assessment: "$ESXcli = Get-EsxCli -VMHost $ESXi -V2\n$list =\
+      \ $ESXcli.network.firewall.ruleset.list.Invoke() | Where {($_.AllowedIPconfigurable\
+      \ -eq $true) -and ($_.EnableDisableconfigurable -eq $true)} | Select -ExpandProperty\
+      \ Name\n\n$arguments = $ESXcli.network.firewall.ruleset.allowedip.list.CreateArgs()\n\
+      foreach ($rule in $list) {\n    $arguments.rulesetid = $rule\n    $ESXcli.network.firewall.ruleset.allowedip.list.Invoke($arguments)\
+      \ \n}"
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000239
+    pci_dss: 1.3.1, 1.4.1, 1.4.2, 1.4.4
+  min_risk: high
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Firewall Configuration'
+  - 'Target parameter: N/A -> Baseline: Connections allowed only from authorized infrastructure
+    and administration workstations'
+  - 'Diagnostic check: $ESXcli = Get-EsxCli -VMHost $ESXi -V2'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (ESXi Firewall Configuration): Firewall is
+      simplistic, akin to router ACLs, and may need reflexive rules configured.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

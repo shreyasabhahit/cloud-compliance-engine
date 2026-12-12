@@ -1,0 +1,48 @@
+control_id: esxi-8.vib-acceptance-level-supported
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: system_integrity
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Security Profile
+    config_param: N/A
+    baseline_value: PartnerSupported or Higher
+    official_powercli_remediation: '$ESXcli = Get-EsxCli -VMHost $ESXi -V2
+
+      $arguments = $ESXcli.software.acceptance.set.CreateArgs()
+
+      $arguments.level = "PartnerSupported" # VMwareCertified, VMwareAccepted, PartnerSupported,
+      CommunitySupported
+
+      $ESXcli.software.acceptance.set.Invoke($arguments)'
+    official_powercli_assessment: (Get-EsxCli -VMHost $ESXi -V2).software.acceptance.get.Invoke()
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000133
+    pci_dss: 5.2.3
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Security Profile'
+  - 'Target parameter: N/A -> Baseline: PartnerSupported or Higher'
+  - 'Diagnostic check: (Get-EsxCli -VMHost $ESXi -V2).software.acceptance.get.Invoke()'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (ESXi Security Profile): CommunitySupported
+      packages are unsigned and will not be able to be installed.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

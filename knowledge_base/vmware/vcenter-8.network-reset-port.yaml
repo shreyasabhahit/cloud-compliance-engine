@@ -1,0 +1,40 @@
+control_id: vcenter-8.network-reset-port
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: network.switch
+execution:
+  action_id: set_dvs_portgroup_policy
+  params:
+    mode: reset_at_disconnect
+    official_powercli_remediation: "$VDPGview = Get-VDPortgroup -Name $VDPG | Get-View\
+      \ \n$ConfigSpec = New-Object VMware.Vim.DVPortgroupConfigSpec\n$ConfigSpec.DefaultPortConfig\
+      \ = New-Object VMware.Vim.VMwareDVSPortSetting\n$ConfigSpec.Policy = New-Object\
+      \ VMware.Vim.VMwareDVSPortgroupPolicy\n$ConfigSpec.Policy.PortConfigResetAtDisconnect\
+      \ = $true\n$ConfigSpec.ConfigVersion = $VDPGview.Config.ConfigVersion\n$VDPGview.ReconfigureDVPortgroup_Task($ConfigSpec)"
+    official_powercli_assessment: (Get-VDPortgroup -Name $VDPG).ExtensionData.Config.Policy
+      | Select-Object -ExpandProperty PortConfigResetAtDisconnect
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000302
+  min_risk: low
+guidance:
+  prerequisites:
+  - User must hold dvPortGroup.PolicyOperation privilege
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied across Distributed Virtual Portgroups. Resets per-port configuration
+      back to portgroup defaults when disconnected.
+  failure_modes:
+  - 'NotFound: No Distributed Virtual Portgroups present'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

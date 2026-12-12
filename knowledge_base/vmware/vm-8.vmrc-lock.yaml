@@ -1,0 +1,41 @@
+control_id: vm-8.vmrc-lock
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: auto_lock_console_on_disconnect
+resource_type: compute.instance
+execution:
+  action_id: set_vm_extra_config
+  params:
+    key: tools.guest.desktop.autolock
+    value: 'TRUE'
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting -Name tools.guest.desktop.autolock
+      | Set-AdvancedSetting -Value $true
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting tools.guest.desktop.autolock
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000201
+  min_risk: low
+guidance:
+  prerequisites:
+  - Target VM must have VMware Tools installed and running
+  - Guest operating system screen locker / display manager must be functional
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied online via ReconfigVM_Task extraConfig. Instructs VMware Tools
+      inside the guest OS to lock the screen session automatically when the last remote
+      console window closes.
+  failure_modes:
+  - 'ToolsNotRunning: If VMware Tools is stopped or not installed, the lock signal
+    cannot be handled by the guest OS'
+  - 'NoPermission: User lacks VirtualMachine.Config.AdvancedConfig privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-11-20'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-11-20T00:00:00Z'

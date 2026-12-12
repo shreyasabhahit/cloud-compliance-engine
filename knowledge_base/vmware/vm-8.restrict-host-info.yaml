@@ -1,0 +1,38 @@
+control_id: vm-8.restrict-host-info
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: information_disclosure_prevention
+resource_type: compute.instance
+execution:
+  action_id: set_vm_extra_config
+  params:
+    key: tools.guestlib.enableHostInfo
+    value: 'FALSE'
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting tools.guestlib.enableHostInfo
+      | Remove-AdvancedSetting
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting tools.guestlib.enableHostInfo
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000198
+    pci_dss: 1.4.5
+  min_risk: low
+guidance:
+  prerequisites:
+  - Verify guest monitoring agents do not rely on hypervisor CPU/host counter pass-through
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied without VM downtime. Prevents guest OS from reading underlying
+      ESXi host performance metrics.
+  failure_modes:
+  - 'NoPermission: Missing VirtualMachine.Config.AdvancedConfig privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

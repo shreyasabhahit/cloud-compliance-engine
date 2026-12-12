@@ -1,0 +1,42 @@
+control_id: vcenter-8.events-database-retention
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: management.controller
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: vCenter Server Database Settings
+    config_param: Task Retention
+    baseline_value: '30'
+    official_powercli_remediation: N/A (No public API available)
+    official_powercli_assessment: N/A (No public API available)
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000293
+    pci_dss: 10.5.1
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: vCenter Server Database Settings'
+  - 'Target parameter: Task Retention -> Baseline: 30'
+  - 'Diagnostic check: N/A (No public API available)'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'vCenter Server Database Settings'. Review
+      prerequisites and site-specific policies before applying; verify via a new Compliance
+      Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

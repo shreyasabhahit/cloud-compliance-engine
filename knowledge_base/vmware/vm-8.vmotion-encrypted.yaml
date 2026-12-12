@@ -1,0 +1,44 @@
+control_id: vm-8.vmotion-encrypted
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: encrypt_data_in_transit
+resource_type: compute.instance
+execution:
+  action_id: set_vm_config_field
+  params:
+    field: migrateEncryption
+    value: required
+    official_powercli_remediation: "$VMview = Get-VM -Name $VM | Get-View \n$ConfigSpec\
+      \ = New-Object VMware.Vim.VirtualMachineConfigSpec\n$ConfigSpec.MigrateEncryption\
+      \ = New-Object VMware.Vim.VirtualMachineConfigSpecEncryptedVMotionModes\n$ConfigSpec.MigrateEncryption\
+      \ = \"required\"\n$VMview.ReconfigVM_Task($ConfigSpec)"
+    official_powercli_assessment: (Get-VM -Name $VM).ExtensionData.Config.MigrateEncryption
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000203
+    pci_dss: 2.2.7, 4.2.1
+  min_risk: low
+guidance:
+  prerequisites:
+  - vSphere Native Key Provider or external KMS must be active in vCenter
+  - All destination ESXi hosts in the cluster must support vMotion encryption
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied without powering off the VM. Migration to hosts lacking encryption
+      support will fail.
+  failure_modes:
+  - 'InvalidPowerState: Target VM is in an unsupported power transition'
+  - 'NoPermission: Current vCenter user lacks VirtualMachine.Config.AdvancedConfig
+    privilege'
+  - 'DisallowedOperationOnTarget: Host cluster does not have KMS encryption configured'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-11-19'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-11-19T00:00:00Z'

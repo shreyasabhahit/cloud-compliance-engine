@@ -1,0 +1,1812 @@
+{
+  "frameworks": [
+    {
+      "id": "CIS-8.1",
+      "name": "CIS Controls 8.1",
+      "version": "8.1",
+      "category": "security",
+      "description": "Center for Internet Security Critical Security Controls v8.1",
+      "requirements": [
+        {
+          "id": "3.3",
+          "title": "Configure Data Access Control Lists",
+          "description": "Configure data access control lists based on a user's need to know.",
+          "severity": "high",
+          "control_family": "Data Protection",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted"
+          ]
+        },
+        {
+          "id": "4.1",
+          "title": "Establish Baseline Secure Configurations",
+          "description": "Establish and maintain the secure configuration of enterprise assets and software.",
+          "severity": "high",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "compute_instance_config_drive_enabled",
+            "compute_instance_locked_status_enabled",
+            "image_protected_status_enabled",
+            "image_secure_boot_enabled"
+          ]
+        },
+        {
+          "id": "4.8",
+          "title": "Uninstall or Disable Unnecessary Services",
+          "description": "Uninstall or disable unnecessary services on enterprise assets.",
+          "severity": "medium",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "networking_port_security_disabled",
+            "networking_subnet_dhcp_disabled"
+          ]
+        },
+        {
+          "id": "5.1",
+          "title": "Establish Secure Inventory Process",
+          "description": "Establish an inventory of assets managed by the enterprise.",
+          "severity": "medium",
+          "control_family": "Asset Management",
+          "check_ids": [
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "5.2",
+          "title": "Address Unauthorized Assets",
+          "description": "Address unauthorized assets on a regular basis.",
+          "severity": "medium",
+          "control_family": "Asset Management",
+          "check_ids": [
+            "compute_instance_public_ip_exposed"
+          ]
+        },
+        {
+          "id": "6.1",
+          "title": "Establish an Access Control Policy",
+          "description": "Establish an account management and authentication policy.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "7.1",
+          "title": "Vulnerability Management Process",
+          "description": "Establish a process to accept and address reports of vulnerabilities.",
+          "severity": "high",
+          "control_family": "Vulnerability Management",
+          "check_ids": [
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "7.2",
+          "title": "Establish a Remediation Process",
+          "description": "Establish a process for remediation of reported vulnerabilities and data safety.",
+          "severity": "high",
+          "control_family": "Vulnerability Management",
+          "check_ids": [
+            "blockstorage_volume_backup_exists"
+          ]
+        },
+        {
+          "id": "9.1",
+          "title": "Centralize Security Event Logging",
+          "description": "Centralize security event logging and object activity tracking.",
+          "severity": "high",
+          "control_family": "Logging & Monitoring",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "12.1",
+          "title": "Manage Network Security Controls",
+          "description": "Manage network security controls and firewall ingress configurations.",
+          "severity": "high",
+          "control_family": "Network Security",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet"
+          ]
+        },
+        {
+          "id": "13.1",
+          "title": "Maintain Data Classification Scheme",
+          "description": "Maintain data classification and prevent unauthorized exposure.",
+          "severity": "medium",
+          "control_family": "Data Protection",
+          "check_ids": [
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_sync_not_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NIST-800-53-R5",
+      "name": "NIST SP 800-53 Rev 5",
+      "version": "Rev 5",
+      "category": "security",
+      "description": "NIST Special Publication 800-53 Security and Privacy Controls",
+      "requirements": [
+        {
+          "id": "AC-2",
+          "title": "Account Management",
+          "description": "Manage information system accounts and secure authenticators.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "AC-3",
+          "title": "Access Enforcement",
+          "description": "Enforce approved authorizations for logical access to assets and data.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted"
+          ]
+        },
+        {
+          "id": "AC-4",
+          "title": "Information Flow Enforcement",
+          "description": "Enforce approved authorizations for controlling the flow of information.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "compute_instance_public_ip_exposed"
+          ]
+        },
+        {
+          "id": "AC-6",
+          "title": "Least Privilege",
+          "description": "Employ the principle of least privilege in network and storage access.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "networking_port_security_disabled",
+            "objectstorage_container_public_read_acl_disabled"
+          ]
+        },
+        {
+          "id": "AU-2",
+          "title": "Event Logging",
+          "description": "Identify and log audit events for storage and system actions.",
+          "severity": "medium",
+          "control_family": "Audit & Accountability",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "CA-7",
+          "title": "Continuous Monitoring",
+          "description": "Develop a continuous monitoring strategy for external synchronization.",
+          "severity": "medium",
+          "control_family": "Assessment & Authorization",
+          "check_ids": [
+            "objectstorage_container_sync_not_enabled"
+          ]
+        },
+        {
+          "id": "CM-2",
+          "title": "Baseline Configuration",
+          "description": "Develop and maintain baseline configurations for instances and images.",
+          "severity": "high",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "compute_instance_config_drive_enabled",
+            "compute_instance_locked_status_enabled",
+            "image_protected_status_enabled",
+            "image_secure_boot_enabled"
+          ]
+        },
+        {
+          "id": "CM-3",
+          "title": "Configuration Change Control",
+          "description": "Control changes to system components and lock critical instances.",
+          "severity": "high",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "compute_instance_locked_status_enabled"
+          ]
+        },
+        {
+          "id": "CM-6",
+          "title": "Configuration Settings",
+          "description": "Establish and enforce secure configuration settings and certificate trust.",
+          "severity": "medium",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "compute_instance_trusted_image_certificates"
+          ]
+        },
+        {
+          "id": "CM-7",
+          "title": "Least Functionality",
+          "description": "Restrict system functionality and services to authorized needs.",
+          "severity": "medium",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "networking_port_security_disabled",
+            "networking_subnet_dhcp_disabled"
+          ]
+        },
+        {
+          "id": "CP-9",
+          "title": "System Backup",
+          "description": "Conduct backups of user-level information and block storage.",
+          "severity": "high",
+          "control_family": "Contingency Planning",
+          "check_ids": [
+            "blockstorage_volume_backup_exists"
+          ]
+        },
+        {
+          "id": "SC-8",
+          "title": "Transmission Confidentiality and Integrity",
+          "description": "Protect confidentiality and integrity of transmitted images and data.",
+          "severity": "high",
+          "control_family": "System & Communications Protection",
+          "check_ids": [
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "SC-12",
+          "title": "Cryptographic Key Management",
+          "description": "Establish and manage cryptographic keys for volume encryption.",
+          "severity": "high",
+          "control_family": "System & Communications Protection",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled"
+          ]
+        },
+        {
+          "id": "SC-28",
+          "title": "Protection of Information at Rest",
+          "description": "Protect confidentiality and integrity of information at rest and in memory.",
+          "severity": "high",
+          "control_family": "System & Communications Protection",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "SI-2",
+          "title": "Flaw Remediation",
+          "description": "Identify, report, and correct unattached or orphaned storage resources.",
+          "severity": "high",
+          "control_family": "System & Information Integrity",
+          "check_ids": [
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "SI-7",
+          "title": "Software, Firmware, and Information Integrity",
+          "description": "Verify and protect the integrity of OS images and bootloaders.",
+          "severity": "high",
+          "control_family": "System & Information Integrity",
+          "check_ids": [
+            "image_signature_verification_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PCI-DSS-4.0",
+      "name": "PCI DSS v4.0",
+      "version": "4.0",
+      "category": "security",
+      "description": "Payment Card Industry Data Security Standard v4.0",
+      "requirements": [
+        {
+          "id": "1.2.1",
+          "title": "Restrict Inbound Traffic",
+          "description": "Restrict inbound and outbound traffic to that which is necessary.",
+          "severity": "high",
+          "control_family": "Network Security Controls",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet"
+          ]
+        },
+        {
+          "id": "1.3.1",
+          "title": "Public-Facing Systems",
+          "description": "Public-facing services are strictly segmented from internal networks.",
+          "severity": "high",
+          "control_family": "Network Security Controls",
+          "check_ids": [
+            "compute_instance_public_ip_exposed"
+          ]
+        },
+        {
+          "id": "1.4.1",
+          "title": "Network Segmentation",
+          "description": "Network connections between trusted and untrusted networks are controlled.",
+          "severity": "high",
+          "control_family": "Network Security Controls",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "networking_port_security_disabled"
+          ]
+        },
+        {
+          "id": "2.2.1",
+          "title": "System Security Parameters",
+          "description": "System configuration standards are applied to instances.",
+          "severity": "medium",
+          "control_family": "Secure System Configuration",
+          "check_ids": [
+            "compute_instance_config_drive_enabled",
+            "compute_instance_locked_status_enabled"
+          ]
+        },
+        {
+          "id": "2.2.7",
+          "title": "Unnecessary Services",
+          "description": "All unnecessary network services and protocols are disabled.",
+          "severity": "medium",
+          "control_family": "Secure System Configuration",
+          "check_ids": [
+            "networking_port_security_disabled",
+            "networking_subnet_dhcp_disabled"
+          ]
+        },
+        {
+          "id": "3.5.1",
+          "title": "Cryptographic Key Storage",
+          "description": "Cryptographic key components are stored securely and encryption applied.",
+          "severity": "high",
+          "control_family": "Protect Stored Account Data",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled"
+          ]
+        },
+        {
+          "id": "3.5.1.1",
+          "title": "Disk-Level Encryption",
+          "description": "Disk-level and memory encryption is enforced for cardholder environments.",
+          "severity": "high",
+          "control_family": "Protect Stored Account Data",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "4.2.1",
+          "title": "Strong Cryptography in Transit",
+          "description": "Strong cryptography is used to safeguard data and images.",
+          "severity": "high",
+          "control_family": "Protect Cardholder Data in Transit",
+          "check_ids": [
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "6.2.1",
+          "title": "Vulnerability Identification",
+          "description": "Processes are identified and managed for system vulnerabilities.",
+          "severity": "high",
+          "control_family": "Develop & Maintain Secure Systems",
+          "check_ids": [
+            "compute_instance_trusted_image_certificates",
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "6.3.1",
+          "title": "Security Patches & Artifact Maintenance",
+          "description": "Security patches and storage artifacts are actively maintained.",
+          "severity": "high",
+          "control_family": "Develop & Maintain Secure Systems",
+          "check_ids": [
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "8.2.1",
+          "title": "Unique Authentication",
+          "description": "Unique key-based authenticators are assigned to each system instance.",
+          "severity": "high",
+          "control_family": "Identify Users & Authenticate",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "10.2.1",
+          "title": "Audit Logs Enabled",
+          "description": "Audit logs and object store activity tracking are enabled.",
+          "severity": "high",
+          "control_family": "Log & Monitor All Access",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "10.5.2",
+          "title": "Audit Log Retention",
+          "description": "Audit log history and container versions are retained.",
+          "severity": "medium",
+          "control_family": "Log & Monitor All Access",
+          "check_ids": [
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "11.3.1",
+          "title": "Internal Monitoring & Sync Control",
+          "description": "Internal synchronization and network access are monitored.",
+          "severity": "high",
+          "control_family": "Test Security of Systems",
+          "check_ids": [
+            "objectstorage_container_sync_not_enabled"
+          ]
+        },
+        {
+          "id": "12.3.1",
+          "title": "Data Retention Policy",
+          "description": "An overall retention and backup policy is maintained.",
+          "severity": "medium",
+          "control_family": "Support Information Security",
+          "check_ids": [
+            "blockstorage_volume_backup_exists",
+            "blockstorage_snapshot_not_orphaned"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HIPAA",
+      "name": "HIPAA Security Rule",
+      "version": "2013",
+      "category": "privacy",
+      "description": "Health Insurance Portability and Accountability Act Security Rule",
+      "requirements": [
+        {
+          "id": "164.312(a)(1)",
+          "title": "Access Control",
+          "description": "Implement technical policies for systems that maintain ePHI.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "compute_instance_key_based_authentication",
+            "compute_instance_isolated_private_network",
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet"
+          ]
+        },
+        {
+          "id": "164.312(a)(2)(iv)",
+          "title": "Encryption and Decryption",
+          "description": "Implement a mechanism to encrypt ePHI at rest and in memory.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "164.312(a)(2)(iii)",
+          "title": "Automatic Session Protection",
+          "description": "Implement protection and locking mechanisms for compute instances.",
+          "severity": "medium",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "compute_instance_locked_status_enabled"
+          ]
+        },
+        {
+          "id": "164.312(b)",
+          "title": "Audit Controls",
+          "description": "Implement mechanisms that record activity in storage systems containing ePHI.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "164.312(c)(1)",
+          "title": "Data Integrity",
+          "description": "Implement policies to protect ePHI from improper alteration or destruction.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "image_signature_verification_enabled",
+            "image_protected_status_enabled"
+          ]
+        },
+        {
+          "id": "164.312(d)",
+          "title": "Person or Entity Authentication",
+          "description": "Implement procedures to verify entities seeking access to cloud instances.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "164.312(e)(1)",
+          "title": "Transmission Security",
+          "description": "Implement security measures to guard against unauthorized access during transmission.",
+          "severity": "high",
+          "control_family": "Technical Safeguards",
+          "check_ids": [
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "164.308(a)(5)(ii)(D)",
+          "title": "Password & Authentication Management",
+          "description": "Establish secure authentication procedures replacing default passwords.",
+          "severity": "medium",
+          "control_family": "Administrative Safeguards",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "164.310(a)(1)",
+          "title": "Logical Facility Access Controls",
+          "description": "Limit unauthorized logical access to object storage containers.",
+          "severity": "high",
+          "control_family": "Physical Safeguards",
+          "check_ids": [
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted",
+            "objectstorage_container_public_read_acl_disabled"
+          ]
+        },
+        {
+          "id": "164.310(d)(1)",
+          "title": "Device and Media Controls",
+          "description": "Implement policies governing cloud volume encryption and lifecycle disposal.",
+          "severity": "medium",
+          "control_family": "Physical Safeguards",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "blockstorage_volume_backup_exists",
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SOC2-TSC",
+      "name": "SOC 2 Trust Services Criteria",
+      "version": "2017",
+      "category": "security",
+      "description": "AICPA Service Organization Control 2 Trust Services Criteria",
+      "requirements": [
+        {
+          "id": "CC6.1",
+          "title": "Logical Access Controls",
+          "description": "The entity implements logical access security over protected assets.",
+          "severity": "high",
+          "control_family": "Logical & Physical Access",
+          "check_ids": [
+            "compute_instance_key_based_authentication",
+            "compute_instance_isolated_private_network",
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet"
+          ]
+        },
+        {
+          "id": "CC6.2",
+          "title": "Access Credentials",
+          "description": "The entity authorizes and registers key-based authentication credentials.",
+          "severity": "high",
+          "control_family": "Logical & Physical Access",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "CC6.6",
+          "title": "Boundary Protection",
+          "description": "The entity implements perimeter security and firewall boundary protection.",
+          "severity": "high",
+          "control_family": "Logical & Physical Access",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "networking_port_security_disabled"
+          ]
+        },
+        {
+          "id": "CC7.1",
+          "title": "Vulnerability Management",
+          "description": "The entity uses image signature and certificate detection procedures.",
+          "severity": "high",
+          "control_family": "System Operations",
+          "check_ids": [
+            "compute_instance_trusted_image_certificates",
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "CC7.2",
+          "title": "Incident & Monitoring Operations",
+          "description": "The entity monitors storage container activity for security anomalies.",
+          "severity": "medium",
+          "control_family": "System Operations",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "CC8.1",
+          "title": "Change Management",
+          "description": "The entity authorizes changes and locks critical compute and image assets.",
+          "severity": "medium",
+          "control_family": "Change Management",
+          "check_ids": [
+            "compute_instance_locked_status_enabled",
+            "image_protected_status_enabled"
+          ]
+        },
+        {
+          "id": "PI1.1",
+          "title": "Data Classification",
+          "description": "The entity restricts public read/write ACLs on confidential data containers.",
+          "severity": "medium",
+          "control_family": "Confidentiality",
+          "check_ids": [
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_write_acl_restricted"
+          ]
+        },
+        {
+          "id": "A1.2",
+          "title": "Data Backup and Recovery",
+          "description": "The entity implements data back-up processes and volume recovery.",
+          "severity": "high",
+          "control_family": "Availability",
+          "check_ids": [
+            "blockstorage_volume_backup_exists",
+            "blockstorage_volume_encryption_enabled"
+          ]
+        },
+        {
+          "id": "C1.1",
+          "title": "Data Encryption",
+          "description": "The entity maintains confidential information using block and memory encryption.",
+          "severity": "high",
+          "control_family": "Confidentiality",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled",
+            "image_signature_verification_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ISO-27001-2022",
+      "name": "ISO/IEC 27001:2022",
+      "version": "2022",
+      "category": "security",
+      "description": "International standard for information security management systems",
+      "requirements": [
+        {
+          "id": "A.5.15",
+          "title": "Access Control",
+          "description": "Access to information and cloud processing facilities shall be controlled.",
+          "severity": "high",
+          "control_family": "Organizational Controls",
+          "check_ids": [
+            "compute_instance_key_based_authentication",
+            "compute_instance_isolated_private_network",
+            "networking_port_security_disabled"
+          ]
+        },
+        {
+          "id": "A.5.18",
+          "title": "Access Rights",
+          "description": "Access rights shall be allocated on a need-to-know basis via security groups.",
+          "severity": "high",
+          "control_family": "Organizational Controls",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet"
+          ]
+        },
+        {
+          "id": "A.8.1",
+          "title": "User Endpoint Devices & Instance State",
+          "description": "Compute instances and virtual endpoints shall be protected.",
+          "severity": "medium",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "compute_instance_locked_status_enabled",
+            "compute_instance_config_drive_enabled"
+          ]
+        },
+        {
+          "id": "A.8.5",
+          "title": "Secure Authentication",
+          "description": "Secure authentication technologies shall be established.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "A.8.8",
+          "title": "Technical Vulnerability Management",
+          "description": "Information about image vulnerabilities shall be obtained and acted upon.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "compute_instance_trusted_image_certificates",
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "A.8.9",
+          "title": "Configuration Management",
+          "description": "Configurations of instances, images, and networks shall be established.",
+          "severity": "medium",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "compute_instance_locked_status_enabled",
+            "image_protected_status_enabled",
+            "image_secure_boot_enabled"
+          ]
+        },
+        {
+          "id": "A.8.10",
+          "title": "Information Deletion & Cleanup",
+          "description": "Orphaned storage artifacts shall be deleted when no longer required.",
+          "severity": "medium",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "A.8.12",
+          "title": "Data Leakage Prevention",
+          "description": "Data leakage prevention measures shall be applied to public containers & IPs.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "compute_instance_public_ip_exposed",
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_acl_not_globally_shared"
+          ]
+        },
+        {
+          "id": "A.8.13",
+          "title": "Information Backup",
+          "description": "Backup copies of storage volumes shall be maintained and regularly tested.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "blockstorage_volume_backup_exists"
+          ]
+        },
+        {
+          "id": "A.8.24",
+          "title": "Use of Cryptography",
+          "description": "The use of cryptography shall be governed by policy across storage and images.",
+          "severity": "high",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled",
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "A.8.26",
+          "title": "Application Security Requirements",
+          "description": "Security requirements shall be incorporated in base image configurations.",
+          "severity": "medium",
+          "control_family": "Technological Controls",
+          "check_ids": [
+            "image_protected_status_enabled",
+            "image_secure_boot_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GDPR",
+      "name": "GDPR",
+      "version": "2016/679",
+      "category": "privacy",
+      "description": "EU General Data Protection Regulation technical safeguards",
+      "requirements": [
+        {
+          "id": "Art.5(1)(f)",
+          "title": "Integrity and Confidentiality",
+          "description": "Personal data shall be processed with encryption and signature validation.",
+          "severity": "high",
+          "control_family": "Data Protection Principles",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled",
+            "image_signature_verification_enabled"
+          ]
+        },
+        {
+          "id": "Art.25(1)",
+          "title": "Data Protection by Design",
+          "description": "Implement technical measures to enforce data protection by design.",
+          "severity": "high",
+          "control_family": "Data Protection by Design",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "networking_port_security_disabled",
+            "compute_instance_locked_status_enabled"
+          ]
+        },
+        {
+          "id": "Art.25(2)",
+          "title": "Data Protection by Default",
+          "description": "Ensure by default that public access to storage and network ports is restricted.",
+          "severity": "high",
+          "control_family": "Data Protection by Design",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_public_read_acl_disabled"
+          ]
+        },
+        {
+          "id": "Art.32(1)(a)",
+          "title": "Pseudonymisation and Encryption",
+          "description": "Implement encryption of volume data and hardware memory.",
+          "severity": "high",
+          "control_family": "Security of Processing",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "Art.32(1)(b)",
+          "title": "Confidentiality Assurance",
+          "description": "Ensure ongoing confidentiality, resilience, and isolation of systems.",
+          "severity": "high",
+          "control_family": "Security of Processing",
+          "check_ids": [
+            "compute_instance_key_based_authentication",
+            "compute_instance_isolated_private_network",
+            "compute_instance_public_ip_exposed"
+          ]
+        },
+        {
+          "id": "Art.32(1)(c)",
+          "title": "Availability and Restoration",
+          "description": "Ability to restore availability and access to personal data via backups.",
+          "severity": "high",
+          "control_family": "Security of Processing",
+          "check_ids": [
+            "blockstorage_volume_backup_exists",
+            "blockstorage_snapshot_not_orphaned"
+          ]
+        },
+        {
+          "id": "Art.32(1)(d)",
+          "title": "Security Testing",
+          "description": "Regularly evaluate the effectiveness of object storage configurations.",
+          "severity": "medium",
+          "control_family": "Security of Processing",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "Art.33",
+          "title": "Breach Detection Capability",
+          "description": "Maintain audit capability to detect unauthorized data exposure or sync.",
+          "severity": "high",
+          "control_family": "Breach Notification",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_sync_not_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DPDP-2023",
+      "name": "DPDP Act 2023",
+      "version": "2023",
+      "category": "privacy",
+      "description": "India's Digital Personal Data Protection Act, 2023 \u2014 technical safeguards",
+      "requirements": [
+        {
+          "id": "S.8(4)",
+          "title": "Reasonable Security Safeguards",
+          "description": "Protect personal data by taking reasonable security safeguards.",
+          "severity": "high",
+          "control_family": "Obligations of Data Fiduciary",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled",
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "S.8(4)-Enc",
+          "title": "Encryption of Personal Data at Rest",
+          "description": "Employ cryptographic measures to safeguard stored personal data.",
+          "severity": "high",
+          "control_family": "Obligations of Data Fiduciary",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "S.8(4)-AC",
+          "title": "Access Control to Personal Data",
+          "description": "Restrict access to personal data to authorized persons and networks.",
+          "severity": "high",
+          "control_family": "Obligations of Data Fiduciary",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted",
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "S.8(4)-Exp",
+          "title": "Prevent Unauthorized Exposure",
+          "description": "Prevent accidental or unlawful public exposure of cloud resources.",
+          "severity": "high",
+          "control_family": "Obligations of Data Fiduciary",
+          "check_ids": [
+            "compute_instance_public_ip_exposed",
+            "objectstorage_container_public_read_acl_disabled",
+            "networking_port_security_disabled",
+            "compute_instance_isolated_private_network"
+          ]
+        },
+        {
+          "id": "S.8(5)",
+          "title": "Data Retention and Erasure",
+          "description": "Erase unneeded storage snapshots and unattached volumes.",
+          "severity": "medium",
+          "control_family": "Obligations of Data Fiduciary",
+          "check_ids": [
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "S.8(6)",
+          "title": "Breach Detection and Monitoring",
+          "description": "Maintain ability to detect a data breach and unauthorized sync.",
+          "severity": "high",
+          "control_family": "Obligations of Data Fiduciary",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled",
+            "objectstorage_container_sync_not_enabled"
+          ]
+        },
+        {
+          "id": "S.8(7)",
+          "title": "Data Integrity and Availability",
+          "description": "Ensure completeness, accuracy, and availability of data through backups & signatures.",
+          "severity": "high",
+          "control_family": "Obligations of Data Fiduciary",
+          "check_ids": [
+            "blockstorage_volume_backup_exists",
+            "image_signature_verification_enabled",
+            "image_protected_status_enabled"
+          ]
+        },
+        {
+          "id": "S.9",
+          "title": "Heightened Safeguards",
+          "description": "Apply heightened isolation to systems processing sensitive personal data.",
+          "severity": "medium",
+          "control_family": "Special Obligations",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "compute_instance_locked_status_enabled"
+          ]
+        },
+        {
+          "id": "S.10",
+          "title": "Significant Data Fiduciary Obligations",
+          "description": "Undertake enhanced measures including secure configuration and trusted certs.",
+          "severity": "medium",
+          "control_family": "Special Obligations",
+          "check_ids": [
+            "compute_instance_config_drive_enabled",
+            "compute_instance_trusted_image_certificates",
+            "image_secure_boot_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NIST-CSF-2.0",
+      "name": "NIST Cybersecurity Framework v2.0",
+      "version": "2.0",
+      "category": "security",
+      "description": "NIST Cybersecurity Framework 2.0 covering Govern, Identify, Protect, Detect, Respond, Recover",
+      "requirements": [
+        {
+          "id": "GV.OC-01",
+          "title": "Organizational Context & Asset Governance",
+          "description": "Asset baseline and protection standards are integrated into cloud operational processes.",
+          "severity": "medium",
+          "control_family": "Govern",
+          "check_ids": [
+            "compute_instance_config_drive_enabled",
+            "image_protected_status_enabled"
+          ]
+        },
+        {
+          "id": "ID.AM-01",
+          "title": "Asset Management & Inventory",
+          "description": "Inventories of virtual machines, volumes, and public exposures are maintained.",
+          "severity": "high",
+          "control_family": "Identify",
+          "check_ids": [
+            "compute_instance_public_ip_exposed",
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "PR.AA-01",
+          "title": "Identity and Access Management",
+          "description": "Public-key authentication is enforced and direct password access disabled.",
+          "severity": "high",
+          "control_family": "Protect",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "PR.IR-01",
+          "title": "Network Infrastructure & Boundary Protection",
+          "description": "Network perimeters, security groups, and port security are strictly managed.",
+          "severity": "high",
+          "control_family": "Protect",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "networking_port_security_disabled",
+            "compute_instance_isolated_private_network"
+          ]
+        },
+        {
+          "id": "PR.DS-01",
+          "title": "Data Security & Encryption at Rest",
+          "description": "Data at rest in volumes, object stores, and memory is encrypted.",
+          "severity": "high",
+          "control_family": "Protect",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled",
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted"
+          ]
+        },
+        {
+          "id": "PR.DS-02",
+          "title": "Data Integrity and Secure Boot",
+          "description": "Cryptographic signatures and secure boot prevent unauthorized tampering.",
+          "severity": "high",
+          "control_family": "Protect",
+          "check_ids": [
+            "image_signature_verification_enabled",
+            "image_secure_boot_enabled",
+            "compute_instance_trusted_image_certificates"
+          ]
+        },
+        {
+          "id": "DE.CM-01",
+          "title": "Continuous Logging and Event Detection",
+          "description": "Storage activity listing, sync, and versioning are continuously monitored.",
+          "severity": "medium",
+          "control_family": "Detect",
+          "check_ids": [
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled",
+            "objectstorage_container_sync_not_enabled"
+          ]
+        },
+        {
+          "id": "RC.RP-01",
+          "title": "Recovery & Resilience Planning",
+          "description": "Backup procedures for block storage volumes are operational.",
+          "severity": "high",
+          "control_family": "Recover",
+          "check_ids": [
+            "blockstorage_volume_backup_exists"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CSA-CCM-4.0",
+      "name": "CSA Cloud Controls Matrix v4.0",
+      "version": "4.0",
+      "category": "security",
+      "description": "Cloud Security Alliance Cloud Controls Matrix v4.0 domain controls",
+      "requirements": [
+        {
+          "id": "AIS-01",
+          "title": "Application & Interface Security",
+          "description": "Ensure image integrity and trusted certificates for compute applications.",
+          "severity": "high",
+          "control_family": "Application & Interface Security",
+          "check_ids": [
+            "compute_instance_trusted_image_certificates",
+            "image_signature_verification_enabled",
+            "image_secure_boot_enabled"
+          ]
+        },
+        {
+          "id": "DCS-01",
+          "title": "Data Protection & Encryption",
+          "description": "Implement disk and memory level encryption for cloud data storage.",
+          "severity": "high",
+          "control_family": "Data Center & Storage Security",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "IAM-01",
+          "title": "Identity & Access Management",
+          "description": "Enforce strong authentication and prevent default/weak credentials.",
+          "severity": "high",
+          "control_family": "Identity & Access Management",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "IVS-01",
+          "title": "Infrastructure & Virtualization Security",
+          "description": "Secure virtual machine configurations, private network isolation, and lock status.",
+          "severity": "high",
+          "control_family": "Infrastructure & Virtualization",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "compute_instance_locked_status_enabled",
+            "compute_instance_config_drive_enabled",
+            "image_protected_status_enabled"
+          ]
+        },
+        {
+          "id": "IPY-01",
+          "title": "Interoperability & Data Sync Security",
+          "description": "Prevent unauthorized background container synchronization across clouds.",
+          "severity": "medium",
+          "control_family": "Interoperability & Portability",
+          "check_ids": [
+            "objectstorage_container_sync_not_enabled"
+          ]
+        },
+        {
+          "id": "SEF-01",
+          "title": "Security Incident & Network Logging",
+          "description": "Restrict internet ingress and log object storage access activities.",
+          "severity": "high",
+          "control_family": "Security Incident & Event Management",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "STA-01",
+          "title": "Storage Access & Asset Hygiene",
+          "description": "Prevent public storage access and clean up unattached volume resources.",
+          "severity": "high",
+          "control_family": "Storage & Storage Hygiene",
+          "check_ids": [
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted",
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached",
+            "blockstorage_volume_backup_exists"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ISO-27017-2015",
+      "name": "ISO/IEC 27017:2015",
+      "version": "2015",
+      "category": "security",
+      "description": "ISO/IEC 27017 Guidelines for Information Security Controls for Cloud Services",
+      "requirements": [
+        {
+          "id": "CLD.6.3.1",
+          "title": "Shared Roles in Cloud Access",
+          "description": "Define and enforce key-based access control for cloud instances.",
+          "severity": "high",
+          "control_family": "Cloud Governance",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "CLD.9.5.1",
+          "title": "Virtual Machine Isolation",
+          "description": "Ensure complete network isolation and secure boot for virtual machines.",
+          "severity": "high",
+          "control_family": "Cloud Virtualization Security",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "image_secure_boot_enabled",
+            "compute_instance_locked_status_enabled"
+          ]
+        },
+        {
+          "id": "CLD.9.5.2",
+          "title": "Administrator Hardening & Port Security",
+          "description": "Restrict internet exposure of management ports (SSH/RDP) and enforce port security.",
+          "severity": "high",
+          "control_family": "Cloud Network Security",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "networking_port_security_disabled"
+          ]
+        },
+        {
+          "id": "CLD.12.1.5",
+          "title": "Cloud Storage Protection & Encryption",
+          "description": "Enforce disk encryption and restrict public access to cloud storage.",
+          "severity": "high",
+          "control_family": "Cloud Storage Security",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled",
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted"
+          ]
+        },
+        {
+          "id": "CLD.13.1.4",
+          "title": "Cloud Image & Artifact Integrity",
+          "description": "Verify signatures of images uploaded to the cloud service catalog.",
+          "severity": "high",
+          "control_family": "Cloud Integrity",
+          "check_ids": [
+            "image_signature_verification_enabled",
+            "image_protected_status_enabled",
+            "compute_instance_trusted_image_certificates"
+          ]
+        },
+        {
+          "id": "CLD.14.2.1",
+          "title": "Cloud Backup & Resource Hygiene",
+          "description": "Ensure block storage is backed up and orphaned/unattached resources removed.",
+          "severity": "medium",
+          "control_family": "Cloud Maintenance",
+          "check_ids": [
+            "blockstorage_volume_backup_exists",
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FEDRAMP-MODERATE",
+      "name": "FedRAMP Moderate Baseline",
+      "version": "Rev 5 Baseline",
+      "category": "security",
+      "description": "FedRAMP Moderate Security Controls Baseline for Cloud Systems",
+      "requirements": [
+        {
+          "id": "AC-2(1)",
+          "title": "Automated System Account Management",
+          "description": "Enforce cryptographic key-based authentication for compute instances.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "AC-17",
+          "title": "Remote Access Controls",
+          "description": "Restrict internet remote access (SSH/RDP) and require private network isolation.",
+          "severity": "high",
+          "control_family": "Access Control",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "compute_instance_isolated_private_network",
+            "compute_instance_public_ip_exposed"
+          ]
+        },
+        {
+          "id": "CM-6(1)",
+          "title": "Automated Baseline Configuration Enforcement",
+          "description": "Lock instances, protect base images, and use trusted image certificates.",
+          "severity": "high",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "compute_instance_config_drive_enabled",
+            "compute_instance_locked_status_enabled",
+            "image_protected_status_enabled",
+            "compute_instance_trusted_image_certificates"
+          ]
+        },
+        {
+          "id": "CM-7(1)",
+          "title": "Least Functionality & Port Security",
+          "description": "Disable unneeded network services, DHCP, and enforce anti-spoofing port security.",
+          "severity": "medium",
+          "control_family": "Configuration Management",
+          "check_ids": [
+            "networking_port_security_disabled",
+            "networking_subnet_dhcp_disabled"
+          ]
+        },
+        {
+          "id": "CP-9(1)",
+          "title": "Testing and Storage Backups",
+          "description": "Maintain verified backups of all block storage volumes.",
+          "severity": "high",
+          "control_family": "Contingency Planning",
+          "check_ids": [
+            "blockstorage_volume_backup_exists"
+          ]
+        },
+        {
+          "id": "SC-13",
+          "title": "FIPS Validated Cryptography at Rest",
+          "description": "Mandate disk volume encryption and confidential memory encryption.",
+          "severity": "high",
+          "control_family": "System & Communications Protection",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "SI-7(1)",
+          "title": "Integrity Verification of Images",
+          "description": "Enforce signature verification and secure boot on image deployment.",
+          "severity": "high",
+          "control_family": "System & Information Integrity",
+          "check_ids": [
+            "image_signature_verification_enabled",
+            "image_secure_boot_enabled"
+          ]
+        },
+        {
+          "id": "SI-12",
+          "title": "Information Output Filtering & Container Security",
+          "description": "Restrict public listing, syncing, and unauthenticated access to object storage.",
+          "severity": "high",
+          "control_family": "System & Information Integrity",
+          "check_ids": [
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_acl_not_globally_shared",
+            "objectstorage_container_write_acl_restricted",
+            "objectstorage_container_listing_disabled",
+            "objectstorage_container_versioning_enabled",
+            "objectstorage_container_sync_not_enabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FEDRAMP-HIGH",
+      "name": "FedRAMP High Baseline",
+      "version": "Rev 5",
+      "category": "government",
+      "description": "Federal Risk and Authorization Management Program High Impact Baseline",
+      "requirements": [
+        {
+          "id": "AC-2(2)",
+          "title": "Removal of Temporary and Inactive Accounts",
+          "severity": "high",
+          "control_family": "Access Control",
+          "description": "Ensure temporary or unattached cloud storage volume resources and orphaned snapshots are sanitized and removed.",
+          "check_ids": [
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "AC-3",
+          "title": "Access Enforcement & Network Segmentation",
+          "severity": "critical",
+          "control_family": "Access Control",
+          "description": "Enforce network segmentation and security groups to restrict unauthorized ingress traffic.",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "compute_instance_isolated_private_network"
+          ]
+        },
+        {
+          "id": "IA-2",
+          "title": "Identification and Authentication (Non-Organizational Users)",
+          "severity": "high",
+          "control_family": "Identification & Authentication",
+          "description": "Enforce strong key-based authentication for administrative SSH logins.",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "SC-8(1)",
+          "title": "Cryptographic Protection in Transit and Rest",
+          "severity": "critical",
+          "control_family": "System & Communications Protection",
+          "description": "Mandate AES-256 / LUKS volume encryption at rest and confidential memory encryption.",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "SI-7",
+          "title": "Software and System Firmware Integrity",
+          "severity": "high",
+          "control_family": "System & Information Integrity",
+          "description": "Verify cryptographic digital signatures and UEFI Secure Boot for OS images.",
+          "check_ids": [
+            "image_signature_verification_enabled",
+            "image_secure_boot_enabled",
+            "compute_instance_trusted_image_certificates"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NIST-800-171-CMMC",
+      "name": "NIST SP 800-171 Rev 2 / CMMC 2.0",
+      "version": "2.0",
+      "category": "defense",
+      "description": "Protecting Controlled Unclassified Information (CUI) in Nonfederal Systems & CMMC Level 2/3 Baseline",
+      "requirements": [
+        {
+          "id": "3.1.1",
+          "title": "Limit Authorized System Access",
+          "severity": "high",
+          "control_family": "Access Control",
+          "description": "Limit system access to authorized users, processes acting on behalf of authorized users, or devices.",
+          "check_ids": [
+            "compute_instance_key_based_authentication",
+            "compute_instance_public_ip_exposed"
+          ]
+        },
+        {
+          "id": "3.1.2",
+          "title": "Limit Inbound and Outbound Communications",
+          "severity": "critical",
+          "control_family": "Access Control",
+          "description": "Limit inbound and outbound network connections through security groups and port security filtering.",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "networking_port_security_disabled"
+          ]
+        },
+        {
+          "id": "3.13.8",
+          "title": "Implement Cryptographic Mechanisms for CUI Data at Rest",
+          "severity": "high",
+          "control_family": "System & Communications Protection",
+          "description": "Implement cryptographic mechanisms to prevent unauthorized disclosure of CUI at rest.",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "3.13.16",
+          "title": "Protect Data Confidentiality in Public/Shared Containers",
+          "severity": "high",
+          "control_family": "System & Communications Protection",
+          "description": "Ensure cloud object storage containers prohibit public write and read access lists.",
+          "check_ids": [
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_write_acl_restricted",
+            "objectstorage_container_acl_not_globally_shared"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HITRUST-CSF-11.0",
+      "name": "HITRUST CSF v11.0",
+      "version": "11.0",
+      "category": "healthcare",
+      "description": "HITRUST Cybersecurity & Data Protection Framework for Health Information Systems",
+      "requirements": [
+        {
+          "id": "01.b",
+          "title": "User Authentication for Information Systems",
+          "severity": "high",
+          "control_family": "Access Control",
+          "description": "Require multi-factor or public-key cryptographic key pair authentication for administrative sessions.",
+          "check_ids": [
+            "compute_instance_key_based_authentication"
+          ]
+        },
+        {
+          "id": "09.m",
+          "title": "Information Protection at Rest",
+          "severity": "critical",
+          "control_family": "Data Protection",
+          "description": "Encrypt ePHI data at rest stored in block storage volumes and RAM memory buffers.",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "09.ab",
+          "title": "Media Backup and Disaster Recovery",
+          "severity": "high",
+          "control_family": "Continuity & Recovery",
+          "description": "Maintain encrypted backups of volume data and object storage version history.",
+          "check_ids": [
+            "blockstorage_volume_backup_exists",
+            "objectstorage_container_versioning_enabled"
+          ]
+        },
+        {
+          "id": "09.ac",
+          "title": "Network Boundaries and Firewall Controls",
+          "severity": "high",
+          "control_family": "Network Security",
+          "description": "Restrict internet exposure and enforce port security controls on virtual machine interfaces.",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "networking_port_security_disabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ISO-27018-2019",
+      "name": "ISO/IEC 27018:2019",
+      "version": "2019",
+      "category": "privacy",
+      "description": "Code of practice for protection of Personally Identifiable Information (PII) in public clouds",
+      "requirements": [
+        {
+          "id": "A.1.1",
+          "title": "Co-operation for PII Data Segregation",
+          "severity": "high",
+          "control_family": "Privacy Protection",
+          "description": "Ensure virtual instances and cloud resources reside on isolated tenant networks.",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "objectstorage_container_acl_not_globally_shared"
+          ]
+        },
+        {
+          "id": "A.10.1",
+          "title": "Encryption of PII at Rest",
+          "severity": "critical",
+          "control_family": "Cryptography",
+          "description": "Encrypt block storage volumes containing PII data and enforce confidential memory encryption.",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "A.11.1",
+          "title": "Restriction of Public PII Exposure",
+          "severity": "critical",
+          "control_family": "Access Control",
+          "description": "Restrict public access permissions on storage containers and Floating IP exposure.",
+          "check_ids": [
+            "objectstorage_container_public_read_acl_disabled",
+            "objectstorage_container_write_acl_restricted",
+            "compute_instance_public_ip_exposed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CIS-OPENSTACK-1.0",
+      "name": "CIS OpenStack Benchmark v1.0",
+      "version": "1.0",
+      "category": "benchmark",
+      "description": "Center for Internet Security OpenStack Infrastructure Hardening Benchmark",
+      "requirements": [
+        {
+          "id": "1.1",
+          "title": "Nova Virtual Machine Hardening & Key Authentication",
+          "severity": "high",
+          "control_family": "Compute Security",
+          "description": "Mandate key-based authentication, config-drive ISO, and locked status for compute instances.",
+          "check_ids": [
+            "compute_instance_key_based_authentication",
+            "compute_instance_config_drive_enabled",
+            "compute_instance_locked_status_enabled"
+          ]
+        },
+        {
+          "id": "2.1",
+          "title": "Cinder Storage Hardening and LUKS Volume Encryption",
+          "severity": "high",
+          "control_family": "Storage Security",
+          "description": "Enforce storage encryption, backup policies, and cleanup of orphaned snapshots.",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "blockstorage_volume_backup_exists",
+            "blockstorage_snapshot_not_orphaned",
+            "blockstorage_volume_not_unattached"
+          ]
+        },
+        {
+          "id": "3.1",
+          "title": "Neutron Security Group & Anti-Spoofing Rules",
+          "severity": "critical",
+          "control_family": "Network Hardening",
+          "description": "Filter internet ingress, ban open SSH/RDP, and enforce port security rules.",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet",
+            "networking_port_security_disabled"
+          ]
+        },
+        {
+          "id": "4.1",
+          "title": "Glance Image Integrity & UEFI Secure Boot",
+          "severity": "high",
+          "control_family": "Image Security",
+          "description": "Enforce cryptographic image signatures, image protection, and UEFI Secure Boot.",
+          "check_ids": [
+            "image_signature_verification_enabled",
+            "image_protected_status_enabled",
+            "image_secure_boot_enabled",
+            "compute_instance_trusted_image_certificates"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ENISA-EUCS",
+      "name": "ENISA EU Cloud Services Scheme (EUCS)",
+      "version": "2023",
+      "category": "regional",
+      "description": "European Union Agency for Cybersecurity European Cloud Services Certification Scheme",
+      "requirements": [
+        {
+          "id": "OPS-01",
+          "title": "Operational Infrastructure Hardening & Image Verification",
+          "severity": "high",
+          "control_family": "Operations",
+          "description": "Verify base OS image signatures and mandate trusted certificate authorities.",
+          "check_ids": [
+            "image_signature_verification_enabled",
+            "compute_instance_trusted_image_certificates"
+          ]
+        },
+        {
+          "id": "SEC-01",
+          "title": "Data Protection and Isolation Control",
+          "severity": "critical",
+          "control_family": "Security Controls",
+          "description": "Enforce strong isolation between tenant compute, storage, and networking layers.",
+          "check_ids": [
+            "compute_instance_isolated_private_network",
+            "blockstorage_volume_encryption_enabled",
+            "objectstorage_container_public_read_acl_disabled"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FFIEC-CLOUD",
+      "name": "FFIEC Financial Cloud Guidance",
+      "version": "2020",
+      "category": "financial",
+      "description": "Federal Financial Institutions Examination Council Cloud Security Architecture Guidance",
+      "requirements": [
+        {
+          "id": "AUD-01",
+          "title": "Financial Auditability and Volume Backups",
+          "severity": "high",
+          "control_family": "Audit & Compliance",
+          "description": "Ensure block storage volumes maintain verified backups and non-orphaned state.",
+          "check_ids": [
+            "blockstorage_volume_backup_exists",
+            "blockstorage_snapshot_not_orphaned"
+          ]
+        },
+        {
+          "id": "ENC-01",
+          "title": "Financial Data-at-Rest Encryption & Key Management",
+          "severity": "critical",
+          "control_family": "Data Protection",
+          "description": "Encrypt all financial data at rest in cloud volumes and memory buffers.",
+          "check_ids": [
+            "blockstorage_volume_encryption_enabled",
+            "image_hw_mem_encryption_enabled"
+          ]
+        },
+        {
+          "id": "NET-01",
+          "title": "Financial Cloud Ingress Boundary Restrictions",
+          "severity": "critical",
+          "control_family": "Network Perimeter",
+          "description": "Prohibit unrestricted internet access to internal financial infrastructure.",
+          "check_ids": [
+            "networking_security_group_allows_all_ingress_from_internet",
+            "networking_security_group_allows_ssh_from_internet",
+            "networking_security_group_allows_rdp_from_internet"
+          ]
+        }
+      ]
+    }
+  ]
+}

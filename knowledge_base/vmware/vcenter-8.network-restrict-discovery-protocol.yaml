@@ -1,0 +1,50 @@
+control_id: vcenter-8.network-restrict-discovery-protocol
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: minimize_attack_surface
+resource_type: network.switch
+execution:
+  action_id: set_dvs_discovery_protocol
+  params:
+    operation: none
+    official_powercli_remediation: '$VDview = Get-VDSwitch -Name $VDS | Get-View
+
+      $ConfigSpec = New-Object VMware.Vim.VMwareDVSConfigSpec
+
+      $ConfigSpec.LinkDiscoveryProtocolConfig = New-Object VMware.Vim.LinkDiscoveryProtocolConfig
+
+      $ConfigSpec.LinkDiscoveryProtocolConfig.Protocol = ''cdp''
+
+      $ConfigSpec.LinkDiscoveryProtocolConfig.Operation = ''none''
+
+      $ConfigSpec.ConfigVersion = $VDview.Config.ConfigVersion
+
+      $VDview.ReconfigureDvs_Task($ConfigSpec)'
+    official_powercli_assessment: (Get-VDSwitch -Name $VDS).ExtensionData.config.LinkDiscoveryProtocolConfig
+      | Select-Object -ExpandProperty Operation
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000299
+    pci_dss: 1.4.5
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm external switch CDP/LLDP inventory tooling does not depend on DVS discovery
+    advertisements
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied across Distributed Virtual Switches. Disables CDP/LLDP discovery
+      protocol listen/advertise operations.
+  failure_modes:
+  - 'NotFound: No Distributed Virtual Switches present'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

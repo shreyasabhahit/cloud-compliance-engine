@@ -1,0 +1,38 @@
+control_id: vm-8.deactivate-non-essential-3d-features
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: minimize_attack_surface
+resource_type: compute.instance
+execution:
+  action_id: set_vm_extra_config
+  params:
+    key: mks.enable3d
+    value: 'FALSE'
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting mks.enable3d
+      | Set-AdvancedSetting -Value $false
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting mks.enable3d
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000202
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm VM workload does not require vGPU or hardware 3D graphics acceleration
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Takes effect immediately in config; full display driver release occurs
+      on next VM power cycle if 3D was active. | Official SCG Impact: GPU and Virtual
+      Desktops may require this functionality.'
+  failure_modes:
+  - 'NoPermission: Missing VirtualMachine.Config.AdvancedConfig privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

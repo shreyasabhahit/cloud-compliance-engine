@@ -1,0 +1,42 @@
+control_id: esxi-8.api-soap-timeout
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: prevent_stale_api_sessions
+resource_type: compute.host
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Config.HostAgent.vmacore.soap.sessionTimeout
+    value: 10
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Config.HostAgent.vmacore.soap.sessionTimeout
+      | Set-AdvancedSetting -Value 10
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Config.HostAgent.vmacore.soap.sessionTimeout
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000226
+    pci_dss: 8.2.8
+  min_risk: low
+guidance:
+  prerequisites:
+  - Target ESXi host must be in a connected state in vCenter
+  - Automation scripts and monitoring tools connecting directly to the host should
+    adhere to the 10-second idle session timeout
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied online via host.configManager.advancedOption.UpdateOptions. Reduces
+      the hostd SOAP session timeout to 10 seconds to terminate abandoned sessions
+      and release memory resources. Zero impact to workloads.
+  failure_modes:
+  - 'HostNotConnected: Host is disconnected or unresponsive'
+  - 'NoPermission: User lacks Host.Config.AdvancedConfig privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-11-20'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-11-20T00:00:00Z'

@@ -1,0 +1,37 @@
+control_id: vcenter-8.vpxuser-rotation
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: management.controller
+execution:
+  action_id: set_vcenter_advanced_option
+  params:
+    option: VirtualCenter.VimPasswordExpirationInDays
+    value: 30
+    official_powercli_remediation: Get-AdvancedSetting -Entity $VC -Name VirtualCenter.VimPasswordExpirationInDays
+      | Set-AdvancedSetting -Value 30
+    official_powercli_assessment: Get-AdvancedSetting -Entity $VC -Name VirtualCenter.VimPasswordExpirationInDays
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000275
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm vCenter manages vpxuser credentials across connected ESXi hosts cleanly
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied live without service restart. Enforces automatic rotation of host
+      vpxuser password every 30 days.
+  failure_modes:
+  - 'InvalidArgument: Expiration interval must be > 0'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

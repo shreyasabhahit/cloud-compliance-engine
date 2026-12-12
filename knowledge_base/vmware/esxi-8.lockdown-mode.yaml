@@ -1,0 +1,49 @@
+control_id: esxi-8.lockdown-mode
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Security Profile
+    config_param: N/A
+    baseline_value: lockdownNormal
+    official_powercli_remediation: (Get-View (Get-VMHost -Name $ESXi | Get-View).ConfigManager.HostAccessManager).ChangeLockdownMode('lockdownNormal')
+    official_powercli_assessment: (Get-View (Get-VMHost -Name $ESXi | Get-View).ConfigManager.HostAccessManager).LockdownMode
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000008
+    pci_dss: 2.2.4
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Security Profile'
+  - 'Target parameter: N/A -> Baseline: lockdownNormal'
+  - 'Diagnostic check: (Get-View (Get-VMHost -Name $ESXi | Get-View).ConfigManager.HostAccessManager).LockdownMode'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Official VMware SCG Impact (ESXi Security Profile): Potential for loss
+      of administrative access to hosts. Ensure that the host is attached to vCenter
+      Server and that access lists and exception lists are configured prior to configuring
+      lockdown mode.
+
+
+      There are some operations, such as backup and troubleshooting, that require
+      direct access to the host. In these cases, Lockdown Mode can be deactivated
+      on a temporary basis for specific hosts as needed, and then re-enabled when
+      the task is completed.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

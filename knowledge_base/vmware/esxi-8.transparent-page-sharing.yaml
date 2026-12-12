@@ -1,0 +1,38 @@
+control_id: esxi-8.transparent-page-sharing
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: side_channel_mitigation
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Mem.ShareForceSalting
+    value: 2
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Mem.ShareForceSalting
+      | Set-AdvancedSetting -Value 2
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Mem.ShareForceSalting
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000213
+  min_risk: low
+guidance:
+  prerequisites:
+  - Disables inter-VM Transparent Page Sharing; ensure host RAM capacity accommodates
+    unshared pages
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied live without reboot. Enforces per-VM TPS salting (2) to mitigate
+      cross-VM side-channel attacks.
+  failure_modes:
+  - 'InvalidArgument: Expected integer 0, 1, or 2'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

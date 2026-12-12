@@ -1,0 +1,39 @@
+control_id: vcenter-8.events-remote-logging
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: management.controller
+execution:
+  action_id: set_vcenter_advanced_option
+  params:
+    option: vpxd.event.syslog.enabled
+    value: true
+    official_powercli_remediation: Get-AdvancedSetting -Entity $VC -Name vpxd.event.syslog.enabled
+      | Set-AdvancedSetting -Value true
+    official_powercli_assessment: Get-AdvancedSetting -Entity $VC -Name vpxd.event.syslog.enabled
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000280
+    pci_dss: 10.2.1, 10.3.3
+  min_risk: low
+guidance:
+  prerequisites:
+  - Remote syslog forwarding should be configured in vCenter VAMI for centralized
+    event correlation
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied live without restarting vpxd. Enables syslog streaming of vCenter
+      Server events.
+  failure_modes:
+  - 'InvalidArgument: Option value must be boolean'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

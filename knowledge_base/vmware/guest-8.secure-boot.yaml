@@ -1,0 +1,51 @@
+control_id: guest-8.secure-boot
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: system_integrity
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: VM Settings
+    config_param: N/A
+    baseline_value: 'TRUE'
+    official_powercli_remediation: '$VMobj = (Get-VM -Name $VM)
+
+      $ConfigSpec = New-Object VMware.Vim.VirtualMachineConfigSpec
+
+      $bootOptions = New-Object VMware.Vim.VirtualMachineBootOptions
+
+      $bootOptions.EfiSecureBootEnabled = $true
+
+      $ConfigSpec.BootOptions = $bootOptions
+
+      $task = $VMobj.ExtensionData.ReconfigVM_Task($ConfigSpec)'
+    official_powercli_assessment: (Get-VM -Name $VM).ExtensionData.Config.BootOptions.EfiSecureBootEnabled
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    pci_dss: 5.2.3
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: VM Settings'
+  - 'Target parameter: N/A -> Baseline: TRUE'
+  - 'Diagnostic check: (Get-VM -Name $VM).ExtensionData.Config.BootOptions.EfiSecureBootEnabled'
+  impact:
+    downtime: true
+    reboot_required: true
+    notes: 'Official VMware SCG Impact (VM Settings): Enabling this after guest OS
+      install may involve more process than just checking the box. Refer to your guest
+      OS documentation for instructions.'
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

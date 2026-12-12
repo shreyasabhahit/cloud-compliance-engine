@@ -1,0 +1,38 @@
+control_id: esxi-8.logs-remote-tls
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: encrypt_data_in_transit
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Syslog.global.certificate.checkSSLCerts
+    value: true
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Syslog.global.certificate.checkSSLCerts
+      | Set-AdvancedSetting -Value TRUE
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Syslog.global.certificate.checkSSLCerts
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000224
+    pci_dss: 2.2.7
+  min_risk: low
+guidance:
+  prerequisites:
+  - Remote TLS syslog server certificate must be trusted in ESXi /etc/vmware/ssl/castore.pem
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied live without reboot. Enforces SSL/TLS certificate validation when
+      sending remote syslog over TLS.
+  failure_modes:
+  - 'InvalidArgument: Expected boolean value'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

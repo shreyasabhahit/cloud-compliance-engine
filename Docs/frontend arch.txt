@@ -1,0 +1,87 @@
+React Frontend Architecture & Interview Mastery Guide
+
+This guide explains every component, hook, state management pattern, and design decision implemented in the Compliance Engine React frontend. It is structured to help you understand the codebase thoroughly and speak confidently during technical interviews.
+
+1. System Architecture Overview
+2. Directory Structure & Key Files
+frontend/
+├── index.html                   # HTML entrypoint with Inter font & dark theme root
+├── vite.config.js               # Dev server configuration with API reverse proxy
+├── tailwind.config.js           # Tailwind configuration (darkMode: 'class')
+├── src/
+│   ├── main.jsx                 # React root mount point (StrictMode)
+│   ├── App.jsx                  # Root router, ThemeProvider, AuthProvider
+│   ├── index.css                # Tailwind directives & smooth custom scrollbar
+│   ├── api/
+│   │   └── client.js            # Central Axios instance with JWT interceptors
+│   ├── context/
+│   │   ├── AuthContext.jsx      # Global authentication state (JWT, User, Login/Logout)
+│   │   └── ThemeContext.jsx     # Global theme state (Dark/Light mode + persistence)
+│   ├── components/
+│   │   ├── ProtectedRoute.jsx   # Route guard redirecting unauthenticated users to /login
+│   │   ├── Layout.jsx           # SaaS shell: responsive sidebar, topbar, theme switch
+│   │   └── AddProviderModal.jsx # Dynamic modal rendering provider credentials from DB
+│   └── pages/
+│       ├── LoginPage.jsx        # Login page with demo auto-fill & theme switch
+│       ├── DashboardPage.jsx    # Security overview & posture metrics
+│       └── ProvidersPage.jsx    # Providers list with right-middle '+ Add Provider' button
+3. Core React Concepts Used (Explain Like a Senior Engineer)
+A. Dynamic Metadata-Driven Forms (AddProviderModal.jsx)
+The Problem: Hardcoding VMware or OpenStack credential inputs in frontend JSX requires releasing a new frontend build every time a cloud provider adds an API parameter.
+Our Solution: The backend stores provider input requirements in the cloud_providers database table (e.g. vcenter_url, username, password). The React modal fetches GET /api/v1/integrations/providers?format=list and dynamically renders inputs based on the database definition.
+Code Pattern:
+jsx
+dynamicFields.map((field) => (
+  <input
+    key={field.name}
+    type={field.type === 'password' ? (showPassword[field.name] ? 'text' : 'password') : 'text'}
+    value={credentials[field.name] || ''}
+    onChange={(e) => handleCredentialChange(field.name, e.target.value)}
+    placeholder={field.placeholder}
+  />
+))
+B. Global State Management with Context API (AuthContext.jsx & ThemeContext.jsx)
+Why Context over Redux?: For authentication and theme preferences, Redux introduces unnecessary boilerplate. React's native createContext and useContext hooks provide zero-dependency state distribution across the entire component tree.
+Custom Hooks: Exporting custom hooks like useAuth() and useTheme() encapsulates the context consumer and throws defensive errors if called outside their providers.
+javascript
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  return context;
+};
+C. Axios Interceptors (api/client.js)
+Request Interceptor: Reads the JWT from localStorage and automatically attaches Authorization: Bearer <token> to every outgoing HTTP request.
+Response Interceptor: Listens globally for 401 Unauthorized responses. When an expired token error occurs, it clears localStorage and immediately redirects to /login.
+D. Route Protection (ProtectedRoute.jsx)
+Wraps private routes in React Router v6.
+If loading is true (verifying stored JWT), it renders a non-blocking skeleton/spinner.
+If !isAuthenticated, it uses <Navigate to="/login" replace /> to prevent accessing protected resources.
+E. Theme Switcher (Dark & Light Mode)
+Configured via Tailwind CSS darkMode: 'class'.
+Manipulates document.documentElement.classList.add('dark') or .remove('dark').
+Persists user preference in browser localStorage and detects OS-level color scheme via window.matchMedia('(prefers-color-scheme: dark)').
+4. Resume Ready Bullet Points
+
+You can copy and adapt these bullet points for your resume:
+
+Full-Stack Security Engineering: Architected and developed a responsive single-page compliance dashboard using React 18, Tailwind CSS, and FastAPI, enabling continuous CIS Benchmark auditing across VMware vSphere and hybrid clouds.
+Metadata-Driven Dynamic UI: Designed dynamic credential configuration forms that retrieve cloud provider schemas (VMware vCenter URL, username, password) directly from PostgreSQL, eliminating frontend hardcoding.
+Secure Client-Side Architecture: Implemented JWT-based session management using React Context API and centralized Axios interceptors for automated Bearer token injection and global 401 session expiration handling.
+Enterprise Dashboard & Cloud Health: Built real-time provider integration management featuring live connectivity testing, automated scan scheduling intervals (daily/weekly), and status indicators for multi-cloud security postures.
+Adaptive Design & Theming: Engineered an accessible dark and light mode system using Tailwind CSS with localStorage persistence and system-preference detection.
+5. Technical Interview Questions & Confident Answers
+Q1: "How did you handle state management in this application?"
+
+"I used React's native Context API paired with custom hooks (useAuth and useTheme). Since the core global state consisted of authentication tokens and theme preferences, native Context provided a clean, lightweight solution without the bundle overhead or boilerplate of Redux. Local UI states, such as form inputs and modal visibility, are managed locally with useState and scoped to their respective components."
+
+Q2: "How do you secure API communication between React and FastAPI?"
+
+"All backend routes are protected via JWT Bearer authentication. In the React frontend, I established a centralized Axios client with a request interceptor that retrieves the token from storage and injects the Authorization: Bearer <token> header into outgoing requests. I also built a response interceptor to intercept 401 Unauthorized responses globally, which gracefully clears the stored session and redirects the user to the login screen."
+
+Q3: "How does the Provider form support VMware and future cloud providers dynamically?"
+
+"Rather than hardcoding inputs for every provider in React, I designed a metadata-driven architecture. The backend exposes an endpoint returning the provider's display metadata and required fields from the database. The React modal fetches this schema on mount and dynamically iterates over the field definitions to render text inputs, password masks, and validation rules. When a new cloud provider is added or modified in the database, the frontend adapts automatically without requiring code deployments."
+
+Q4: "How does the Vite proxy prevent CORS issues during development?"
+
+"During local development, the React frontend runs on port 5173 while the FastAPI server runs on port 9995. Instead of relying solely on permissive CORS headers, I configured a reverse proxy in vite.config.js. Requests directed to /api, /auth, and /health are proxied by Vite directly to http://localhost:9995, avoiding cross-origin preflight requests and mimicking production reverse-proxy routing (like Nginx). "

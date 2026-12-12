@@ -1,0 +1,43 @@
+control_id: esxi-8.network-vgt
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Port Group Configuration
+    config_param: N/A
+    baseline_value: Not VLAN 4095
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-VirtualPortGroup -Standard
+      -Name $PG| Set-VirtualPortGroup -VlanID "<new VLAN>"
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-VirtualPortGroup -Standard
+      | select Name,VlanID
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000220
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Port Group Configuration'
+  - 'Target parameter: N/A -> Baseline: Not VLAN 4095'
+  - 'Diagnostic check: Get-VMHost -Name $ESXi | Get-VirtualPortGroup -Standard | select
+    Name,VlanID'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'ESXi Port Group Configuration'. Review prerequisites
+      and site-specific policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

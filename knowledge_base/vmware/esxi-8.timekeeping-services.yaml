@@ -1,0 +1,43 @@
+control_id: esxi-8.timekeeping-services
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: audit_and_logging
+resource_type: compute.hypervisor
+execution:
+  action_id: manage_host_service
+  params:
+    service_id: ntpd
+    state: running
+    policy: 'on'
+    official_powercli_remediation: 'Get-VMHostService -VMHost $ESXi -ErrorAction:Stop
+      | Where-Object{$_.Key -eq "ntpd"} | Set-VMHostService -policy "on" -Confirm:$false
+
+      Get-VMHostService -VMHost $ESXi -ErrorAction:Stop | Where-Object{$_.Key -eq
+      "ntpd"} | Restart-VMHostService -Confirm:$false'
+    official_powercli_assessment: Get-VMHostService -VMHost $ESXi | Where-Object{$_.Key
+      -eq "ntpd"}
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000124
+    pci_dss: 10.6.1
+  min_risk: low
+guidance:
+  prerequisites:
+  - NTP servers should be configured on the ESXi host for accurate clock synchronization
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Starts ntpd service and sets startup policy to 'on' (Start and stop with
+      host) without VM downtime.
+  failure_modes:
+  - 'HostConfigFault: NTP daemon failed to start (check host time configuration)'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

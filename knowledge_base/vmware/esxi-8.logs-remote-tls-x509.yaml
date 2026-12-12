@@ -1,0 +1,38 @@
+control_id: esxi-8.logs-remote-tls-x509
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: encrypt_data_in_transit
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: Syslog.global.certificate.strictX509Compliance
+    value: true
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting Syslog.global.certificate.strictX509Compliance
+      | Set-AdvancedSetting -Value TRUE
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting Syslog.global.certificate.strictX509Compliance
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000234
+    pci_dss: 2.2.7
+  min_risk: low
+guidance:
+  prerequisites:
+  - Syslog server TLS certificate must conform to RFC 5280 strict X.509 extensions
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Applied live without reboot. Enforces strict X.509 certificate compliance
+      for TLS syslog connections.
+  failure_modes:
+  - 'InvalidArgument: Expected boolean value'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

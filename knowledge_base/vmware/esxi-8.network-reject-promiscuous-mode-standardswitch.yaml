@@ -1,0 +1,50 @@
+control_id: esxi-8.network-reject-promiscuous-mode-standardswitch
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: network.switch
+execution:
+  action_id: set_vswitch_security_policy
+  params:
+    policy_field: allowPromiscuous
+    value: false
+    official_powercli_remediation: 'Get-VMHost -Name $ESXi | Get-VirtualSwitch -Standard
+      | Get-SecurityPolicy | Set-SecurityPolicy -AllowPromiscuous $false
+
+      Get-VMHost -Name $ESXi | Get-VirtualPortGroup -Standard | Get-SecurityPolicy
+      | Set-SecurityPolicy -AllowPromiscuousInherited $true'
+    official_powercli_assessment: 'Get-VMHost -Name $ESXi | Get-VirtualSwitch -Standard
+      | Get-SecurityPolicy | select VirtualSwitch,AllowPromiscuous
+
+      Get-VMHost -Name $ESXi | Get-VirtualPortGroup -Standard | Get-SecurityPolicy
+      | select VirtualPortGroup,AllowPromiscuous'
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000218
+    pci_dss: 1.4.5
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm no IDS/packet-capture virtual appliance requires promiscuous sniffing
+    on Standard vSwitches
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Hot-applied across Standard vSwitches on the host. Sets Promiscuous Mode
+      policy to Reject. | Official SCG Impact: Certain workloads and types of work,
+      such as DHCP servers, network devices, and security monitoring, incorporate
+      these techniques as a regular part of their operation. If necessary, it is advisable
+      to create a distinct port group that allows this behavior, ensuring that only
+      authorized virtual machines are associated with it.'
+  failure_modes:
+  - 'NoPermission: Missing Host.Config.Network privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

@@ -1,0 +1,44 @@
+control_id: vcenter-8.network-restrict-port-level-overrides
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: network_hardening
+resource_type: network.switch
+execution:
+  action_id: set_dvs_portgroup_policy
+  params:
+    mode: restrict_overrides
+    official_powercli_remediation: "$VDPGview = Get-VDPortgroup -Name $VDPG | Get-View\
+      \ \n$ConfigSpec = New-Object VMware.Vim.DVPortgroupConfigSpec\n$ConfigSpec.DefaultPortConfig\
+      \ = New-Object VMware.Vim.VMwareDVSPortSetting\n$ConfigSpec.Policy = New-Object\
+      \ VMware.Vim.VMwareDVSPortgroupPolicy\n$ConfigSpec.Policy.UplinkTeamingOverrideAllowed\
+      \ = $false\n$ConfigSpec.Policy.BlockOverrideAllowed = $true\n$ConfigSpec.Policy.LivePortMovingAllowed\
+      \ = $false\n$ConfigSpec.Policy.VlanOverrideAllowed = $false\n$ConfigSpec.Policy.SecurityPolicyOverrideAllowed\
+      \ = $false\n$ConfigSpec.Policy.VendorConfigOverrideAllowed = $false\n$ConfigSpec.Policy.ShapingOverrideAllowed\
+      \ = $false\n$ConfigSpec.Policy.IpfixOverrideAllowed = $false\n$ConfigSpec.Policy.TrafficFilterOverrideAllowed\
+      \ = $false\n$ConfigSpec.ConfigVersion = $VDPGview.Config.ConfigVersion\n$VDPGview.ReconfigureDVPortgroup_Task($ConfigSpec)"
+    official_powercli_assessment: (Get-VDPortgroup -Name $VDPG).ExtensionData.Config.Policy
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VCSA-80-000301
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm no workloads rely on per-port VLAN/teaming/shaping overrides outside portgroup
+    policy
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied across Distributed Virtual Portgroups. Keeps Block Port override
+      allowed and disables all other per-port overrides.
+  failure_modes:
+  - 'NotFound: No Distributed Virtual Portgroups present'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

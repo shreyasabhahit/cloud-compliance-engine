@@ -1,0 +1,39 @@
+control_id: esxi-8.vib-trusted-binaries
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: system_integrity
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: VMkernel.Boot.execInstalledOnly
+    value: true
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting VMkernel.Boot.execInstalledOnly
+      | Set-AdvancedSetting -Value True
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting VMkernel.Boot.execInstalledOnly
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000244
+    pci_dss: 5.2.3
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Ensure all required host tools are packaged in signed VIBs before enabling execInstalledOnly
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Applied live without immediate reboot; blocks execution of untrusted non-VIB
+      binaries on ESXi. | Official SCG Impact: Third-party unsigned software may not
+      install or execute.'
+  failure_modes:
+  - 'InvalidArgument: Expected boolean value'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

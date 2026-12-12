@@ -1,0 +1,37 @@
+control_id: vm-8.isolation-device-connectable-deactivate
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: minimize_attack_surface
+resource_type: compute.instance
+execution:
+  action_id: set_vm_extra_config
+  params:
+    key: isolation.device.connectable.disable
+    value: 'TRUE'
+    official_powercli_remediation: Get-VM -Name $VM | Get-AdvancedSetting -Name isolation.device.connectable.disable
+      | Remove-AdvancedSetting
+    official_powercli_assessment: Get-VM -Name $VM | Get-AdvancedSetting isolation.device.connectable.disable
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: VMCH-80-000197
+  min_risk: low
+guidance:
+  prerequisites:
+  - User must hold VirtualMachine.Config.AdvancedConfig privilege
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Hot-applied without VM downtime. Prevents unprivileged guest OS users from
+      connecting/disconnecting removable VM devices.
+  failure_modes:
+  - 'NoPermission: Missing VirtualMachine.Config.AdvancedConfig privilege'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

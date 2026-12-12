@@ -1,0 +1,52 @@
+control_id: esxi-8.timekeeping-sources
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: configuration_hardening
+resource_type: compute.hypervisor
+execution:
+  action_id: manual_guidance
+  params:
+    setting_location: ESXi Time Configuration
+    config_param: N/A
+    baseline_value: 'Site-Specific or: 0.vmware.pool.ntp.org, 1.vmware.pool.ntp.org,
+      2.vmware.pool.ntp.org, 3.vmware.pool.ntp.org'
+    official_powercli_remediation: '$ntp0 = "0.vmware.pool.ntp.org"
+
+      $ntp1 = "1.vmware.pool.ntp.org"
+
+      $ntp2 = "2.vmware.pool.ntp.org"
+
+      $ntp3 = "3.vmware.pool.ntp.org"
+
+
+      Add-VMHostNTPServer -NtpServer $ntp0 , $ntp1 , $ntp2 , $ntp3 -VMHost $ESXi -Confirm:$false'
+    official_powercli_assessment: Get-VMHostNtpServer -VMHost $ESXi
+    action_needed: Modify
+    is_default: 'NO'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000124
+    pci_dss: 10.6.1, 10.6.2
+  min_risk: medium
+guidance:
+  prerequisites:
+  - 'Configuration location: ESXi Time Configuration'
+  - 'Target parameter: N/A -> Baseline: Site-Specific or: 0.vmware.pool.ntp.org, 1.vmware.pool.ntp.org,
+    2.vmware.pool.ntp.org, 3.vmware.pool.ntp.org'
+  - 'Diagnostic check: Get-VMHostNtpServer -VMHost $ESXi'
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Guided manual remediation at 'ESXi Time Configuration'. Review prerequisites
+      and site-specific policies before applying; verify via a new Compliance Scan.
+  failure_modes:
+  - 'Manual configuration mismatch: trigger a new Compliance Scan after applying changes
+    to verify PASS.'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'

@@ -1,0 +1,41 @@
+control_id: esxi-8.lockdown-dcui-access
+provider: vmware
+platform: vcenter
+version: '8.0'
+objective: identity_and_access
+resource_type: compute.hypervisor
+execution:
+  action_id: set_host_advanced_option
+  params:
+    option: DCUI.Access
+    value: root
+    official_powercli_remediation: Get-VMHost -Name $ESXi | Get-AdvancedSetting DCUI.Access
+      | Set-AdvancedSetting -Value root
+    official_powercli_assessment: Get-VMHost -Name $ESXi | Get-AdvancedSetting DCUI.Access
+    action_needed: Audit
+    is_default: 'YES'
+    vcf_compatible: true
+    disa_stig: ESXI-80-000189
+    pci_dss: 2.2.4
+  min_risk: low
+guidance:
+  prerequisites:
+  - User must hold Host.Config.AdvancedConfig privilege
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: 'Applied live without reboot. Restricts DCUI console access list strictly
+      to the root account. | Official SCG Impact: Potential for loss of administrative
+      access to hosts. Ensure that the host is attached to the vCenter Server and
+      that access lists and exception lists are configured prior to configuring lockdown
+      mode.'
+  failure_modes:
+  - 'InvalidArgument: Malformed DCUI user list'
+  sources:
+  - title: VMware vSphere 8.0 Security Configuration Guide
+    url: https://core.vmware.com/security-configuration-guide
+    retrieved_at: '2026-12-02'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-02T00:00:00Z'
