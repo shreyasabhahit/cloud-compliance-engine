@@ -1,11 +1,18 @@
 import json
 import re
 import time
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 import httpx
 from app.config import settings
 from app.db.models import KBEntry
 from app.routers.compliance import is_guided_remediation
+from app.services.observability import (
+    extract_usage_details,
+    observe_span,
+    safe_update_obs,
+    trace_context_attrs,
+)
 
 
 AUTOMATED_ACTION_IDS = {
@@ -484,11 +491,12 @@ async def generate_remediation_plan(
             "}"
         )
 
+    llm_messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
     url, headers, payload = _build_llm_request(
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
+        messages=llm_messages,
         temperature=0.2,
         max_tokens=1200,
         stream=False,
@@ -496,127 +504,68 @@ async def generate_remediation_plan(
 
     t0 = time.perf_counter()
 
-    try:
-        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
-            resp = await client.post(url, json=payload, headers=headers)
-            resp.raise_for_status()
-            data = resp.json()
-            raw_content = data["choices"][0]["message"]["content"]
-            plan = _clean_json_response(raw_content)
+    with trace_context_attrs(
+        trace_name="remediation_suggest",
+        tags=["remediation", rule_id],
+        metadata={"resource_name": resource_name, "is_guided": is_guided},
+    ):
+        with observe_span(
+            "generate_remediation_plan",
+            as_type="generation",
+            model=settings.LLM_MODEL_NAME,
+            model_parameters={"temperature": 0.2, "max_tokens": 1200},
+            input=llm_messages,
+        ) as gen_obs:
+            try:
+                async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
+                    resp = await client.post(url, json=payload, headers=headers)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    raw_content = data["choices"][0]["message"]["content"]
+                    plan = _clean_json_response(raw_content)
 
-            # Pin verified official CSV PowerCLI remediation & verified pyVmomi scripts from KBEntry
-            if kb_entry and kb_entry.execution:
-                kb_params = kb_entry.execution.get("params", {})
-                official_pcli = kb_params.get("official_powercli_remediation")
-                if official_pcli and official_pcli != "N/A":
-                    plan["powercli_script"] = official_pcli
-                elif kb_params.get("official_powercli_assessment") and is_guided:
-                    plan["powercli_script"] = kb_params["official_powercli_assessment"]
-                if not is_guided:
-                    fb_plan = _build_fallback_plan(finding, kb_entry)
-                    if fb_plan.get("pyvmomi_script"):
-                        plan["pyvmomi_script"] = fb_plan["pyvmomi_script"]
-                    plan["is_automated"] = True
-                    plan["remediation_mode"] = "automated"
+                    # Pin verified official CSV PowerCLI remediation & verified pyVmomi scripts from KBEntry
+                    if kb_entry and kb_entry.execution:
+                        kb_params = kb_entry.execution.get("params", {})
+                        official_pcli = kb_params.get("official_powercli_remediation")
+                        if official_pcli and official_pcli != "N/A":
+                            plan["powercli_script"] = official_pcli
+                        elif kb_params.get("official_powercli_assessment") and is_guided:
+                            plan["powercli_script"] = kb_params["official_powercli_assessment"]
+                        if not is_guided:
+                            fb_plan = _build_fallback_plan(finding, kb_entry)
+                            if fb_plan.get("pyvmomi_script"):
+                                plan["pyvmomi_script"] = fb_plan["pyvmomi_script"]
+                            plan["is_automated"] = True
+                            plan["remediation_mode"] = "automated"
 
-            plan["synthesized_by"] = "ai_agent"
-            plan["latency_ms"] = int((time.perf_counter() - t0) * 1000)
-            print(f"[PERF] /suggest control={rule_id} duration={plan['latency_ms']}ms synthesized_by=ai_agent")
-            return plan
+                    plan["synthesized_by"] = "ai_agent"
+                    plan["latency_ms"] = int((time.perf_counter() - t0) * 1000)
+                    safe_update_obs(
+                        gen_obs,
+                        output=plan,
+                        usage_details=extract_usage_details(data),
+                    )
+                    print(f"[PERF] /suggest control={rule_id} duration={plan['latency_ms']}ms synthesized_by=ai_agent")
+                    return plan
 
-    except Exception as e:
-        latency_ms = int((time.perf_counter() - t0) * 1000)
-        print(f"[WARN] LLM inference failed or unreachable at {url}: {e}. Utilizing verified fallback plan ({latency_ms}ms).")
-        plan = _build_fallback_plan(finding, kb_entry)
-        plan["synthesized_by"] = "deterministic_fallback"
-        plan["latency_ms"] = latency_ms
-        return plan
+            except Exception as e:
+                latency_ms = int((time.perf_counter() - t0) * 1000)
+                print(f"[WARN] LLM inference failed or unreachable at {url}: {e}. Utilizing verified fallback plan ({latency_ms}ms).")
+                plan = _build_fallback_plan(finding, kb_entry)
+                plan["synthesized_by"] = "deterministic_fallback"
+                plan["latency_ms"] = latency_ms
+                safe_update_obs(gen_obs, output=plan, level="WARNING", status_message=str(e))
+                return plan
 
 
-async def chat_with_remediation_advisor(
+def _build_remediation_chat_messages(
     finding: Dict[str, Any],
     kb_entry: Optional[KBEntry],
     user_message: str,
-    history: List[Dict[str, str]] = [],
-) -> str:
-    """
-    Provides interactive conversational guidance about a specific finding in the Slide-Over Drawer.
-    Answers sysadmin questions regarding prerequisites, downtime, and blast radius.
-    """
-    rule_id = finding.get("rule_id", finding.get("check_id", ""))
-    resource_name = finding.get("resource_name", "Target Resource")
-    resource_type = finding.get("resource_type", "VirtualMachine")
-    observed = finding.get("observed_value", "Non-compliant")
-    expected = finding.get("expected_value", "Compliant baseline")
-
-    kb_info = ""
-    if kb_entry:
-        kb_info = (
-            f"Verified KB Baseline: {json.dumps(kb_entry.execution.get('params'))}\n"
-            f"Prerequisites: {json.dumps(kb_entry.guidance.get('prerequisites', []))}\n"
-            f"Impact: {json.dumps(kb_entry.guidance.get('impact', {}))}\n"
-            f"Failure modes: {json.dumps(kb_entry.guidance.get('failure_modes', []))}\n"
-        )
-
-    system_prompt = (
-        "You are an expert VMware Infrastructure Security Advisor embedded in a compliance auditing platform. "
-        "The sysadmin is reviewing a non-compliant finding before applying remediation. "
-        "Answer their question clearly, professionally, and concisely in GitHub Flavored Markdown. "
-        "Be factual and grounded in the finding context and verified KB entry provided. Do not guess."
-    )
-
-    context_summary = (
-        f"CONTEXT OF THIS FINDING:\n"
-        f"- Target Resource: {resource_name} ({resource_type})\n"
-        f"- Control ID: {rule_id}\n"
-        f"- Observed: '{observed}', Required Baseline: '{expected}'\n"
-        f"{kb_info}"
-    )
-
-    messages = [{"role": "system", "content": f"{system_prompt}\n\n{context_summary}"}]
-    for msg in history[-6:]:  # Keep recent context window
-        messages.append({"role": msg.get("role", "user"), "content": msg.get("content", "")})
-
-    messages.append({"role": "user", "content": user_message})
-
-    url, headers, payload = _build_llm_request(
-        messages=messages,
-        temperature=0.4,
-        max_tokens=800,
-        stream=False,
-    )
-
-    try:
-        t0 = time.perf_counter()
-        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
-            resp = await client.post(url, json=payload, headers=headers)
-            resp.raise_for_status()
-            data = resp.json()
-            elapsed_ms = int((time.perf_counter() - t0) * 1000)
-            print(f"[PERF] /chat control={rule_id} duration={elapsed_ms}ms")
-            return data["choices"][0]["message"]["content"]
-    except Exception as e:
-        print(f"[WARN] Chat inference failed: {e}")
-        return (
-            f"*(Notice: Inference service at {settings.LLM_BASE_URL} is currently unreachable)*\n\n"
-            f"**Verified KB Summary for {rule_id}:**\n"
-            f"- **Target:** `{resource_name}`\n"
-            f"- **Required State:** `{expected}`\n"
-            f"- **Downtime:** `{'No' if not (kb_entry and kb_entry.guidance.get('impact', {}).get('downtime')) else 'Yes'}`\n"
-            f"- **Prerequisites:** {', '.join(kb_entry.guidance.get('prerequisites', ['None specified'])) if kb_entry else 'Refer to SCG 8.0'}"
-        )
-
-
-async def stream_chat_with_remediation_advisor(
-    finding: Dict[str, Any],
-    kb_entry: Optional[KBEntry],
-    user_message: str,
-    history: List[Dict[str, str]] = [],
-):
-    """
-    Streams interactive conversational guidance from the AI advisor using Server-Sent Events (SSE).
-    Yields 'data: {"delta": "..."}\n\n' chunks with ~250ms initial Time-to-First-Token (TTFT).
-    """
+    history: List[Dict[str, str]],
+) -> List[Dict[str, str]]:
+    """Build consistent finding + verified KB context messages for drawer chat endpoints."""
     rule_id = finding.get("rule_id", finding.get("check_id", ""))
     resource_name = finding.get("resource_name", "Target Resource")
     resource_type = finding.get("resource_type", "VirtualMachine")
@@ -650,8 +599,82 @@ async def stream_chat_with_remediation_advisor(
     messages = [{"role": "system", "content": f"{system_prompt}\n\n{context_summary}"}]
     for msg in history[-6:]:
         messages.append({"role": msg.get("role", "user"), "content": msg.get("content", "")})
-
     messages.append({"role": "user", "content": user_message})
+    return messages
+
+
+async def chat_with_remediation_advisor(
+    finding: Dict[str, Any],
+    kb_entry: Optional[KBEntry],
+    user_message: str,
+    history: List[Dict[str, str]] = [],
+) -> str:
+    """
+    Provides interactive conversational guidance about a specific finding in the Slide-Over Drawer.
+    Answers sysadmin questions regarding prerequisites, downtime, and blast radius.
+    """
+    rule_id = finding.get("rule_id", finding.get("check_id", ""))
+    resource_name = finding.get("resource_name", "Target Resource")
+    expected = finding.get("expected_value", "Compliant baseline")
+    messages = _build_remediation_chat_messages(finding, kb_entry, user_message, history)
+
+    url, headers, payload = _build_llm_request(
+        messages=messages,
+        temperature=0.4,
+        max_tokens=800,
+        stream=False,
+    )
+
+    with trace_context_attrs(
+        trace_name="remediation_chat",
+        tags=["remediation", rule_id],
+        metadata={"resource_name": resource_name},
+    ):
+        with observe_span(
+            "remediation_advisor_chat",
+            as_type="generation",
+            model=settings.LLM_MODEL_NAME,
+            model_parameters={"temperature": 0.4, "max_tokens": 800},
+            input=messages,
+        ) as gen_obs:
+            try:
+                t0 = time.perf_counter()
+                async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
+                    resp = await client.post(url, json=payload, headers=headers)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    elapsed_ms = int((time.perf_counter() - t0) * 1000)
+                    answer = data["choices"][0]["message"]["content"]
+                    safe_update_obs(gen_obs, output=answer, usage_details=extract_usage_details(data))
+                    print(f"[PERF] /chat control={rule_id} duration={elapsed_ms}ms")
+                    return answer
+            except Exception as e:
+                print(f"[WARN] Chat inference failed: {e}")
+                safe_update_obs(gen_obs, level="WARNING", status_message=str(e))
+                return (
+                    f"*(Notice: Inference service at {settings.LLM_BASE_URL} is currently unreachable)*\n\n"
+                    f"**Verified KB Summary for {rule_id}:**\n"
+                    f"- **Target:** `{resource_name}`\n"
+                    f"- **Required State:** `{expected}`\n"
+                    f"- **Downtime:** `{'No' if not (kb_entry and kb_entry.guidance.get('impact', {}).get('downtime')) else 'Yes'}`\n"
+                    f"- **Prerequisites:** {', '.join(kb_entry.guidance.get('prerequisites', ['None specified'])) if kb_entry else 'Refer to SCG 8.0'}"
+                )
+
+
+async def stream_chat_with_remediation_advisor(
+    finding: Dict[str, Any],
+    kb_entry: Optional[KBEntry],
+    user_message: str,
+    history: List[Dict[str, str]] = [],
+):
+    """
+    Streams interactive conversational guidance from the AI advisor using Server-Sent Events (SSE).
+    Yields 'data: {"delta": "..."}\n\n' chunks with ~250ms initial Time-to-First-Token (TTFT).
+    """
+    rule_id = finding.get("rule_id", finding.get("check_id", ""))
+    resource_name = finding.get("resource_name", "Target Resource")
+    expected = finding.get("expected_value", "Compliant baseline")
+    messages = _build_remediation_chat_messages(finding, kb_entry, user_message, history)
 
     url, headers, payload = _build_llm_request(
         messages=messages,
@@ -662,44 +685,71 @@ async def stream_chat_with_remediation_advisor(
 
     t0 = time.perf_counter()
     first_token = True
+    collected: List[str] = []
 
-    try:
-        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
-            async with client.stream("POST", url, json=payload, headers=headers) as resp:
-                resp.raise_for_status()
-                async for line in resp.aiter_lines():
-                    if not line:
-                        continue
-                    if line.startswith("data:"):
-                        data_str = line[5:].strip()
-                        if data_str == "[DONE]":
-                            break
-                        try:
-                            chunk = json.loads(data_str)
-                            delta = chunk.get("choices", [{}])[0].get("delta", {}).get("content", "")
-                            if delta:
-                                if first_token:
-                                    ttft_ms = int((time.perf_counter() - t0) * 1000)
-                                    print(f"[PERF] /chat/stream TTFT: {ttft_ms}ms control={rule_id}")
-                                    first_token = False
-                                yield f"data: {json.dumps({'delta': delta})}\n\n"
-                        except json.JSONDecodeError:
-                            continue
+    with trace_context_attrs(
+        trace_name="remediation_chat_stream",
+        tags=["remediation", "sse", rule_id],
+        metadata={"resource_name": resource_name},
+    ):
+        with observe_span(
+            "remediation_advisor_stream",
+            as_type="generation",
+            model=settings.LLM_MODEL_NAME,
+            model_parameters={"temperature": 0.4, "max_tokens": 800, "stream": True},
+            input=messages,
+        ) as stream_obs:
+            try:
+                first_token_at: Optional[datetime] = None
+                stream_usage: Optional[Dict[str, int]] = None
+                async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
+                    async with client.stream("POST", url, json=payload, headers=headers) as resp:
+                        resp.raise_for_status()
+                        async for line in resp.aiter_lines():
+                            if not line:
+                                continue
+                            if line.startswith("data:"):
+                                data_str = line[5:].strip()
+                                if data_str == "[DONE]":
+                                    break
+                                try:
+                                    chunk = json.loads(data_str)
+                                    chunk_usage = extract_usage_details(chunk)
+                                    if chunk_usage:
+                                        stream_usage = chunk_usage
+                                    delta = chunk.get("choices", [{}])[0].get("delta", {}).get("content", "")
+                                    if delta:
+                                        if first_token:
+                                            first_token_at = datetime.now(timezone.utc)
+                                            ttft_ms = int((time.perf_counter() - t0) * 1000)
+                                            print(f"[PERF] /chat/stream TTFT: {ttft_ms}ms control={rule_id}")
+                                            first_token = False
+                                        collected.append(delta)
+                                        yield f"data: {json.dumps({'delta': delta})}\n\n"
+                                except json.JSONDecodeError:
+                                    continue
 
-        elapsed_ms = int((time.perf_counter() - t0) * 1000)
-        print(f"[PERF] /chat/stream complete duration={elapsed_ms}ms control={rule_id}")
-        yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed_ms})}\n\n"
+                elapsed_ms = int((time.perf_counter() - t0) * 1000)
+                safe_update_obs(
+                    stream_obs,
+                    output="".join(collected).strip(),
+                    completion_start_time=first_token_at,
+                    usage_details=stream_usage,
+                )
+                print(f"[PERF] /chat/stream complete duration={elapsed_ms}ms control={rule_id}")
+                yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed_ms})}\n\n"
 
-    except Exception as e:
-        elapsed_ms = int((time.perf_counter() - t0) * 1000)
-        print(f"[WARN] Chat streaming failed or unreachable: {e} ({elapsed_ms}ms). Yielding verified fallback.")
-        fallback_msg = (
-            f"*(Notice: Live inference stream unavailable - serving verified KB baseline)*\n\n"
-            f"**Verified KB Summary for {rule_id}:**\n"
-            f"- **Target:** `{resource_name}`\n"
-            f"- **Required State:** `{expected}`\n"
-            f"- **Downtime:** `{'No' if not (kb_entry and kb_entry.guidance.get('impact', {}).get('downtime')) else 'Yes'}`\n"
-            f"- **Prerequisites:** {', '.join(kb_entry.guidance.get('prerequisites', ['None specified'])) if kb_entry else 'Refer to SCG 8.0'}"
-        )
-        yield f"data: {json.dumps({'delta': fallback_msg})}\n\n"
-        yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed_ms})}\n\n"
+            except Exception as e:
+                elapsed_ms = int((time.perf_counter() - t0) * 1000)
+                safe_update_obs(stream_obs, level="WARNING", status_message=str(e))
+                print(f"[WARN] Chat streaming failed or unreachable: {e} ({elapsed_ms}ms). Yielding verified fallback.")
+                fallback_msg = (
+                    f"*(Notice: Live inference stream unavailable - serving verified KB baseline)*\n\n"
+                    f"**Verified KB Summary for {rule_id}:**\n"
+                    f"- **Target:** `{resource_name}`\n"
+                    f"- **Required State:** `{expected}`\n"
+                    f"- **Downtime:** `{'No' if not (kb_entry and kb_entry.guidance.get('impact', {}).get('downtime')) else 'Yes'}`\n"
+                    f"- **Prerequisites:** {', '.join(kb_entry.guidance.get('prerequisites', ['None specified'])) if kb_entry else 'Refer to SCG 8.0'}"
+                )
+                yield f"data: {json.dumps({'delta': fallback_msg})}\n\n"
+                yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed_ms})}\n\n"

@@ -12,6 +12,7 @@ from app.routers.providers import router as providers_router
 from app.routers.health import router as health_router
 from app.routers.remediations import router as remediations_router
 from app.routers.ai_assistant import router as ai_assistant_router
+from app.services.observability import shutdown_observability
 
 
 @asynccontextmanager
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"[STARTUP ERROR] Database initialization encountered an error: {e}")
     yield
+    shutdown_observability()
     print(f"[SHUTDOWN] Shutting down {settings.APP_NAME}...")
 
 

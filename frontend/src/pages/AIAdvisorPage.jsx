@@ -19,6 +19,8 @@ import {
   ShieldAlert,
   Sparkles,
   Terminal,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   Wrench,
   X,
@@ -499,6 +501,9 @@ export const AIAdvisorPage = () => {
   const [liveStage, setLiveStage] = useState('');
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [selectedTraceIdx, setSelectedTraceIdx] = useState(null);
+  const [feedbackOpenIdx, setFeedbackOpenIdx] = useState(null);
+  const [feedbackDraft, setFeedbackDraft] = useState('');
+  const [submittingFeedbackIdx, setSubmittingFeedbackIdx] = useState(null);
   const endRef = useRef(null);
 
   const fetchSessions = async () => {
@@ -527,6 +532,8 @@ export const AIAdvisorPage = () => {
       localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, sessionId);
       setMessages(loaded);
       setSelectedTraceIdx(null);
+      setFeedbackOpenIdx(null);
+      setFeedbackDraft('');
     } catch {
       localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
       setActiveSessionId(null);
@@ -540,6 +547,46 @@ export const AIAdvisorPage = () => {
     localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
     setMessages([]);
     setSelectedTraceIdx(null);
+    setFeedbackOpenIdx(null);
+    setFeedbackDraft('');
+  };
+
+  const submitFeedback = async (msgIdx, score, commentText = null) => {
+    const targetMsg = messages[msgIdx];
+    const traceId = targetMsg?.trace?.langfuse_trace_id;
+    if (!traceId || submittingFeedbackIdx !== null) return;
+
+    setSubmittingFeedbackIdx(msgIdx);
+    try {
+      const cleanComment = commentText && commentText.trim() ? commentText.trim() : null;
+      await api.post('/api/v1/ai/feedback', {
+        trace_id: traceId,
+        score,
+        comment: cleanComment,
+        session_id: activeSessionId || null,
+      });
+      setMessages((prev) =>
+        prev.map((m, i) =>
+          i === msgIdx && m.trace
+            ? {
+                ...m,
+                trace: {
+                  ...m.trace,
+                  user_feedback: { score, comment: cleanComment },
+                },
+              }
+            : m
+        )
+      );
+      if (score === 1 || cleanComment) {
+        setFeedbackOpenIdx(null);
+        setFeedbackDraft('');
+      }
+    } catch (err) {
+      console.warn('Could not submit AI feedback:', err);
+    } finally {
+      setSubmittingFeedbackIdx(null);
+    }
   };
 
   const handleRenameSession = async (sessionId) => {
@@ -963,24 +1010,102 @@ export const AIAdvisorPage = () => {
                         )}
                         <FormattedMessage content={msg.content} />
                         {!msg.streaming && msg.trace && (
-                          <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedTraceIdx(idx);
-                                setInspectorOpen(true);
-                              }}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
-                                inspectorOpen && selectedTraceIdx === idx
-                                  ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
-                                  : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-300'
-                              }`}
-                            >
-                              <Activity className="w-3 h-3 text-indigo-500" />
-                              <span>
-                                Inspect Trace · {(msg.trace.tool_calls || []).map((t) => t.tool).join(' + ') || 'direct'} · {(msg.trace.total_ms / 1000).toFixed(1)}s
-                              </span>
-                            </button>
+                          <div className="mt-3 space-y-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTraceIdx(idx);
+                                  setInspectorOpen(true);
+                                }}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                                  inspectorOpen && selectedTraceIdx === idx
+                                    ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-300'
+                                }`}
+                              >
+                                <Activity className="w-3 h-3 text-indigo-500" />
+                                <span>
+                                  Inspect Trace · {(msg.trace.tool_calls || []).map((t) => t.tool).join(' + ') || 'direct'} · {(msg.trace.total_ms / 1000).toFixed(1)}s
+                                </span>
+                              </button>
+
+                              {msg.trace.langfuse_trace_id && (
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    title="Helpful answer"
+                                    disabled={submittingFeedbackIdx === idx}
+                                    onClick={() => submitFeedback(idx, 1, null)}
+                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                                      msg.trace.user_feedback?.score === 1
+                                        ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:border-emerald-300'
+                                    }`}
+                                  >
+                                    <ThumbsUp className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Needs improvement"
+                                    disabled={submittingFeedbackIdx === idx}
+                                    onClick={() => {
+                                      setFeedbackOpenIdx(idx);
+                                      setFeedbackDraft(msg.trace.user_feedback?.comment || '');
+                                      submitFeedback(idx, 0, msg.trace.user_feedback?.comment || null);
+                                    }}
+                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                                      msg.trace.user_feedback?.score === 0
+                                        ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300'
+                                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:border-rose-300'
+                                    }`}
+                                  >
+                                    <ThumbsDown className="w-3 h-3" />
+                                  </button>
+                                  {msg.trace.user_feedback?.comment && feedbackOpenIdx !== idx && (
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 italic truncate max-w-[200px]">
+                                      “{msg.trace.user_feedback.comment}”
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            {feedbackOpenIdx === idx && (
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  submitFeedback(idx, 0, feedbackDraft);
+                                }}
+                                className="flex items-center gap-2 max-w-md"
+                              >
+                                <input
+                                  type="text"
+                                  value={feedbackDraft}
+                                  onChange={(e) => setFeedbackDraft(e.target.value)}
+                                  placeholder="Optional note (e.g. wrong host, missed rule)..."
+                                  maxLength={500}
+                                  className="flex-1 px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-400"
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={submittingFeedbackIdx === idx || !feedbackDraft.trim()}
+                                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                  Save note
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFeedbackOpenIdx(null);
+                                    setFeedbackDraft('');
+                                  }}
+                                  className="px-2 py-1 text-[11px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                                >
+                                  Close
+                                </button>
+                              </form>
+                            )}
                           </div>
                         )}
                       </div>

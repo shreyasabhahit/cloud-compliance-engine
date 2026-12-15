@@ -1,6 +1,6 @@
 import re
 from collections import Counter
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -64,16 +64,93 @@ def classify_query_route(question: str) -> QueryRoute:
     return "rag"
 
 
+_RULE_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "rule", "rules",
+    "control", "controls", "check", "checks", "failed", "failing", "fail",
+    "passed", "passing", "pass", "host", "hosts", "vm", "vms", "setting",
+}
+
+
+def _rule_query_tokens(rule_query: str) -> List[str]:
+    tokens = [t for t in re.findall(r"[a-z0-9]+", (rule_query or "").lower()) if t not in _RULE_STOPWORDS]
+    return tokens or re.findall(r"[a-z0-9]+", (rule_query or "").lower())
+
+
+def _token_matches_text(tok: str, text: str) -> bool:
+    if tok in text:
+        return True
+    # Handle word variants like "encryption" <-> "encrypted"
+    return len(tok) >= 6 and tok[:6] in text
+
+
+def _filter_findings_by_rule(
+    findings: List[Dict[str, Any]],
+    rule_query: str,
+    status_filter: str = "FAIL",
+    max_items: int = 60,
+) -> Dict[str, Any]:
+    raw_q = (rule_query or "").strip().lower()
+    tokens = _rule_query_tokens(raw_q)
+    norm_status = (status_filter or "FAIL").strip().upper()
+    if norm_status not in ("FAIL", "PASS", "ALL"):
+        norm_status = "FAIL"
+
+    strict_matches: List[Dict[str, str]] = []
+    partial_matches: List[Tuple[int, Dict[str, str]]] = []
+
+    for f in findings:
+        status = str(f.get("status_code") or f.get("status") or "UNKNOWN").upper()
+        if norm_status != "ALL" and status != norm_status:
+            continue
+        rid = str(f.get("scg_id") or f.get("check_id") or "unknown")
+        detail = str(f.get("status_detail") or "")
+        hay = f"{rid} {detail}".lower()
+
+        entry = {
+            "resource_name": str(f.get("resource_name") or f.get("resource_id") or f.get("resource_uid") or "N/A"),
+            "resource_type": str(f.get("resource_type") or "Unknown"),
+            "rule_id": rid,
+            "status": status,
+        }
+        if raw_q in rid.lower() or (tokens and all(_token_matches_text(t, hay) for t in tokens)):
+            strict_matches.append(entry)
+        elif len(tokens) > 1:
+            rid_lower = rid.lower()
+            overlap = sum(1 for t in tokens if _token_matches_text(t, rid_lower))
+            if overlap > 0:
+                partial_matches.append((overlap, entry))
+
+    chosen = strict_matches
+    if not chosen and partial_matches:
+        best_overlap = max(score for score, _ in partial_matches)
+        chosen = [entry for score, entry in partial_matches if score == best_overlap]
+
+    by_rule: Counter = Counter(e["rule_id"] for e in chosen)
+    by_type: Counter = Counter(e["resource_type"] for e in chosen)
+    return {
+        "query": rule_query,
+        "status_filter": norm_status,
+        "exact_total_matching": len(chosen),
+        "by_rule_id": dict(by_rule),
+        "by_resource_type": dict(by_type),
+        "showing": min(len(chosen), max_items),
+        "truncated": len(chosen) > max_items,
+        "resources": chosen[:max_items],
+    }
+
+
 def get_scan_analytics(
     db: Session,
     user_id: Optional[int],
     scan_id: Optional[int] = None,
     scan_name: Optional[str] = None,
     compare_previous: bool = True,
+    rule_query: Optional[str] = None,
+    status_filter: str = "FAIL",
 ) -> Dict[str, Any]:
     """
     Tool 1 (PostgreSQL Analytics): compute exact compliance counts, top failing controls,
-    resource-type breakdown, and optional drift diff against the prior scan.
+    resource-type breakdown, optional rule-level resource list, and drift diff against prior scan.
     """
     base_q = db.query(ComplianceScan).filter(ComplianceScan.status == "COMPLETED")
     if user_id is not None:
@@ -99,22 +176,42 @@ def get_scan_analytics(
         else []
     )
 
-    by_resource_type: Dict[str, Dict[str, int]] = {}
+    by_resource_type: Dict[str, Dict[str, Any]] = {}
+    all_res_by_type: Dict[str, Dict[str, None]] = {}
+    fail_res_by_type: Dict[str, Dict[str, None]] = {}
     failing_rule_counts: Counter = Counter()
     current_status_map: Dict[str, str] = {}
 
     for f in findings:
         rid = f.get("scg_id") or f.get("check_id") or "unknown"
         res_uid = f.get("resource_uid") or f.get("resource_id") or "N/A"
+        res_name = str(f.get("resource_name") or f.get("resource_id") or res_uid or "N/A")
         rtype = f.get("resource_type") or "Unknown"
         status = f.get("status_code") or f.get("status") or "UNKNOWN"
 
-        bucket = by_resource_type.setdefault(rtype, {"PASS": 0, "FAIL": 0})
-        if status in ("PASS", "FAIL"):
-            bucket[status] += 1
-        if status == "FAIL":
+        bucket = by_resource_type.setdefault(
+            rtype,
+            {"total_checks": 0, "passed_checks": 0, "failed_checks": 0},
+        )
+        all_res_by_type.setdefault(rtype, {})[res_name] = None
+        if status == "PASS":
+            bucket["passed_checks"] += 1
+            bucket["total_checks"] += 1
+        elif status == "FAIL":
+            bucket["failed_checks"] += 1
+            bucket["total_checks"] += 1
+            fail_res_by_type.setdefault(rtype, {})[res_name] = None
             failing_rule_counts[rid] += 1
         current_status_map[f"{rid}|{res_uid}"] = status
+
+    for rtype, bucket in by_resource_type.items():
+        all_names = list(all_res_by_type.get(rtype, {}).keys())
+        fail_names = list(fail_res_by_type.get(rtype, {}).keys())
+        bucket["distinct_total_resources"] = len(all_names)
+        bucket["distinct_failing_resources"] = len(fail_names)
+        bucket["failing_resource_names"] = fail_names[:30]
+        if len(fail_names) > 30:
+            bucket["failing_names_truncated"] = True
 
     result: Dict[str, Any] = {
         "scan_name": target.display_name,
@@ -132,6 +229,13 @@ def get_scan_analytics(
             for rid, cnt in failing_rule_counts.most_common(10)
         ],
     }
+
+    if rule_query and rule_query.strip():
+        result["rule_filter_results"] = _filter_findings_by_rule(
+            findings=findings,
+            rule_query=rule_query.strip(),
+            status_filter=status_filter,
+        )
 
     if compare_previous:
         prev_q = (

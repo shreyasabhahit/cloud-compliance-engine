@@ -1040,12 +1040,14 @@ def _resolve_all_findings_for_scan(db: Session, target_scan: ComplianceScan):
                 cid = "vm"
             elif "vsan" in rule_id or "vsan" in fam or any(c in rt for c in ["vsan", "datastore"]):
                 cid = "vsan"
-            elif "network" in fam or rule_id.startswith("dvs-") or any(c in rt for c in ["portgroup", "network", "dvs", "switch"]):
-                cid = "network"
             elif rule_id.startswith("esxi-") or "esxi" in fam or any(c in rt for c in ["hostsystem", "esxi", "host"]):
                 cid = "esxi"
+            elif rule_id.startswith("dvs-") or any(c in rt for c in ["portgroup", "network", "dvs", "switch"]):
+                cid = "network"
             elif rule_id.startswith("vcenter-") or "vcenter" in fam or any(c in rt for c in ["vcenter", "vcsa"]):
                 cid = "vcenter"
+            elif "network" in fam:
+                cid = "network"
             else:
                 cid = "vcenter"
         elif is_aws:

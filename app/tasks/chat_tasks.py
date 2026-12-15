@@ -7,6 +7,13 @@ from app.config import settings
 from app.db.models import ChatMessage, ChatSession
 from app.db.session import SessionLocal
 from app.services.chat_memory import update_cached_summary
+from app.services.observability import (
+    extract_usage_details,
+    flush_observability,
+    observe_span,
+    safe_update_obs,
+    trace_context_attrs,
+)
 from app.services.remediation_agent import _build_llm_request
 
 SUMMARY_SYSTEM_PROMPT = (
@@ -54,10 +61,23 @@ def _generate_rolling_summary(
         max_tokens=380,
         stream=False,
     )
-    with httpx.Client(timeout=max(settings.LLM_TIMEOUT_SECONDS, 120.0)) as client:
-        resp = client.post(url, json=payload, headers=headers)
-        resp.raise_for_status()
-        summary = (resp.json()["choices"][0]["message"].get("content") or "").strip()
+    with observe_span(
+        "chat_memory_summarizer",
+        as_type="generation",
+        model=settings.LLM_MODEL_NAME,
+        model_parameters={"temperature": 0.1, "max_tokens": 380},
+        input=llm_messages,
+    ) as gen_obs:
+        with httpx.Client(timeout=max(settings.LLM_TIMEOUT_SECONDS, 120.0)) as client:
+            resp = client.post(url, json=payload, headers=headers)
+            resp.raise_for_status()
+            resp_json = resp.json()
+            summary = (resp_json["choices"][0]["message"].get("content") or "").strip()
+        safe_update_obs(
+            gen_obs,
+            output=summary,
+            usage_details=extract_usage_details(resp_json),
+        )
     return summary or (existing_summary or "")
 
 
@@ -114,20 +134,34 @@ def summarize_chat_session(self, session_id: str) -> Dict[str, Any]:
             return {"status": "skipped", "evict_count": max(0, evict_count)}
 
         older_messages = unsummarized[:evict_count]
-        new_summary = _generate_rolling_summary(sess.running_summary, older_messages)
-        if not new_summary:
-            return {"status": "skipped", "reason": "empty_summary"}
+        with trace_context_attrs(
+            user_id=sess.user_id,
+            session_id=session_id,
+            trace_name="celery_chat_summary",
+            tags=["celery", "chat-memory"],
+        ):
+            with observe_span(
+                "summarize_chat_session",
+                as_type="span",
+                input={"session_id": session_id, "older_messages_count": len(older_messages)},
+            ) as root_obs:
+                new_summary = _generate_rolling_summary(sess.running_summary, older_messages)
+                if not new_summary:
+                    safe_update_obs(root_obs, level="WARNING", status_message="empty_summary")
+                    return {"status": "skipped", "reason": "empty_summary"}
 
-        sess.running_summary = new_summary
-        sess.summarized_up_to_msg_id = older_messages[-1].id
-        db.commit()
+                sess.running_summary = new_summary
+                sess.summarized_up_to_msg_id = older_messages[-1].id
+                db.commit()
 
-        update_cached_summary(session_id, new_summary)
-        return {
-            "status": "summarized",
-            "folded_messages": len(older_messages),
-            "watermark_msg_id": sess.summarized_up_to_msg_id,
-        }
+                update_cached_summary(session_id, new_summary)
+                result = {
+                    "status": "summarized",
+                    "folded_messages": len(older_messages),
+                    "watermark_msg_id": sess.summarized_up_to_msg_id,
+                }
+                safe_update_obs(root_obs, output=result)
+                return result
     except (ConnectionError, TimeoutError, httpx.HTTPError) as exc:
         db.rollback()
         if self.request.retries < self.max_retries:
@@ -137,4 +171,5 @@ def summarize_chat_session(self, session_id: str) -> Dict[str, Any]:
         db.rollback()
         raise
     finally:
+        flush_observability()
         db.close()

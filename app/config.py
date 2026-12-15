@@ -74,6 +74,13 @@ class Settings(BaseSettings):
     CHAT_SUMMARY_TRIGGER: int = 6
     CHAT_HISTORY_MSG_CHAR_LIMIT: int = 1500
     CHAT_SESSION_CACHE_TTL_SECONDS: int = 86400  # 24 hours
+
+    # Langfuse Observability (Self-Hosted or Cloud; fail-open when disabled)
+    LANGFUSE_ENABLED: bool = False
+    LANGFUSE_PUBLIC_KEY: str = ""
+    LANGFUSE_SECRET_KEY: str = ""
+    LANGFUSE_HOST: str = "http://localhost:3001"
+    LANGFUSE_ENVIRONMENT: str = "development"
     
     class Config:
         env_file = str(BASE_DIR / ".env")

@@ -25,6 +25,6 @@ prowler>=4.0.0
 celery[redis]>=5.4.0
 redis>=5.2.0
 
-# Production Vector DB (RAG)
+# Production Vector DB & Observability
 qdrant-client>=1.12.0
-
+langfuse>=5.0.0

@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -19,6 +19,7 @@ from app.services.chat_memory import (
     list_chat_sessions,
     rename_chat_session,
 )
+from app.services.observability import is_langfuse_active, record_trace_score
 from app.services.rag_agent import run_rag_agent_chat, stream_rag_agent_chat
 from app.services.rag_store import get_qdrant_client
 from app.tasks.chat_tasks import enqueue_chat_summary
@@ -39,6 +40,13 @@ class AIChatRequest(BaseModel):
 
 class SessionRenameRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
+
+
+class AIFeedbackRequest(BaseModel):
+    trace_id: str = Field(..., min_length=1, max_length=128)
+    score: Literal[0, 1]
+    comment: Optional[str] = Field(default=None, max_length=500)
+    session_id: Optional[str] = Field(default=None, max_length=128)
 
 
 def _serialize_session_summary(sess: ChatSession, message_count: int = 0) -> Dict[str, Any]:
@@ -113,6 +121,7 @@ def get_rag_status(current_user: User = Depends(get_current_active_user)):
         "embedding_model": settings.EMBEDDING_MODEL_NAME,
         "embedding_dim": settings.EMBEDDING_DIM,
         "llm_model": settings.LLM_MODEL_NAME,
+        "langfuse_enabled": is_langfuse_active(),
     }
 
 
@@ -230,6 +239,9 @@ async def ai_rag_chat(
         user_message=req.message,
         history=recent_history,
         running_summary=running_summary,
+        session_id=sess.session_id,
+        memory_cache_hit=memory_cache_hit,
+        trace_user=current_user.user_email,
     )
     result["trace"]["memory_cache_hit"] = memory_cache_hit
     persisted = _persist_completed_turn(
@@ -275,6 +287,9 @@ async def ai_rag_chat_stream(
         history=recent_history,
         running_summary=running_summary,
         on_finish=_on_stream_finish,
+        session_id=sess.session_id,
+        memory_cache_hit=memory_cache_hit,
+        trace_user=current_user.user_email,
     )
     return StreamingResponse(
         generator,
@@ -285,3 +300,57 @@ async def ai_rag_chat_stream(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@router.post("/feedback", response_model=Dict[str, Any])
+def submit_ai_feedback(
+    req: AIFeedbackRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Record online thumbs-up/down feedback on a Langfuse trace and persist it on the chat message."""
+    clean_trace_id = req.trace_id.strip()
+    clean_comment = req.comment.strip() if req.comment and req.comment.strip() else None
+
+    if req.session_id and req.session_id.strip():
+        sess = get_owned_session(db, req.session_id.strip(), current_user.user_id)
+        if not sess:
+            raise HTTPException(status_code=404, detail="Chat session not found")
+        assistant_rows = (
+            db.query(ChatMessage)
+            .filter(
+                ChatMessage.session_id == sess.session_id,
+                ChatMessage.role == "assistant",
+            )
+            .order_by(ChatMessage.id.desc())
+            .all()
+        )
+        for msg in assistant_rows:
+            t_json = msg.trace_json if isinstance(msg.trace_json, dict) else {}
+            if t_json.get("langfuse_trace_id") == clean_trace_id:
+                msg.trace_json = {
+                    **t_json,
+                    "user_feedback": {
+                        "score": req.score,
+                        "comment": clean_comment,
+                    },
+                }
+                db.commit()
+                break
+
+    # Deterministic score_id makes changing 👍 <-> 👎 on the same turn update in-place in Langfuse.
+    recorded = record_trace_score(
+        trace_id=clean_trace_id,
+        name="user_feedback",
+        value=float(req.score),
+        comment=clean_comment,
+        data_type="NUMERIC",
+        score_id=f"fb-{current_user.user_id}-{clean_trace_id}",
+    )
+    return {
+        "status": "recorded" if recorded else "saved_locally",
+        "trace_id": clean_trace_id,
+        "score": req.score,
+        "comment": clean_comment,
+        "langfuse_recorded": recorded,
+    }

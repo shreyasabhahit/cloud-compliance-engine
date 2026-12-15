@@ -1050,7 +1050,7 @@ export const FindingsPage = () => {
                 className="h-9 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 cursor-pointer shadow-2xs"
               >
                 <option value="all">
-                  Scope: All ({findingsData.total ?? summary.total ?? 0})
+                  Scope: All ({summary.total ?? findingsData.total ?? 0})
                 </option>
                 {categories
                   .filter((cat) => cat.id !== 'all')
