@@ -16,7 +16,13 @@
           "check_ids": [
             "blockstorage_volume_encryption_enabled",
             "objectstorage_container_acl_not_globally_shared",
-            "objectstorage_container_write_acl_restricted"
+            "objectstorage_container_write_acl_restricted",
+            "blockstorage_volume_metadata_sensitive_data",
+            "blockstorage_snapshot_metadata_sensitive_data",
+            "compute_instance_metadata_sensitive_data",
+            "image_not_publicly_visible",
+            "image_not_shared_with_multiple_projects",
+            "identity_endpoints_https_enabled"
           ]
         },
         {
@@ -29,7 +35,8 @@
             "compute_instance_config_drive_enabled",
             "compute_instance_locked_status_enabled",
             "image_protected_status_enabled",
-            "image_secure_boot_enabled"
+            "image_secure_boot_enabled",
+            "blockstorage_volume_multiattach_disabled"
           ]
         },
         {
@@ -40,7 +47,8 @@
           "control_family": "Configuration Management",
           "check_ids": [
             "networking_port_security_disabled",
-            "networking_subnet_dhcp_disabled"
+            "networking_subnet_dhcp_disabled",
+            "networking_admin_state_down"
           ]
         },
         {
@@ -71,7 +79,9 @@
           "severity": "high",
           "control_family": "Access Control",
           "check_ids": [
-            "compute_instance_key_based_authentication"
+            "compute_instance_key_based_authentication",
+            "identity_users_active_status",
+            "identity_admin_role_least_privilege"
           ]
         },
         {
@@ -114,7 +124,9 @@
           "check_ids": [
             "networking_security_group_allows_all_ingress_from_internet",
             "networking_security_group_allows_ssh_from_internet",
-            "networking_security_group_allows_rdp_from_internet"
+            "networking_security_group_allows_rdp_from_internet",
+            "compute_instance_security_groups_attached",
+            "networking_security_group_allows_all_egress"
           ]
         },
         {
@@ -125,7 +137,8 @@
           "control_family": "Data Protection",
           "check_ids": [
             "objectstorage_container_public_read_acl_disabled",
-            "objectstorage_container_sync_not_enabled"
+            "objectstorage_container_sync_not_enabled",
+            "objectstorage_container_metadata_sensitive_data"
           ]
         }
       ]
@@ -144,7 +157,8 @@
           "severity": "high",
           "control_family": "Access Control",
           "check_ids": [
-            "compute_instance_key_based_authentication"
+            "compute_instance_key_based_authentication",
+            "identity_users_active_status"
           ]
         },
         {
@@ -158,7 +172,9 @@
             "networking_security_group_allows_ssh_from_internet",
             "networking_security_group_allows_rdp_from_internet",
             "objectstorage_container_acl_not_globally_shared",
-            "objectstorage_container_write_acl_restricted"
+            "objectstorage_container_write_acl_restricted",
+            "blockstorage_volume_multiattach_disabled",
+            "image_not_publicly_visible"
           ]
         },
         {
@@ -169,7 +185,9 @@
           "control_family": "Access Control",
           "check_ids": [
             "compute_instance_isolated_private_network",
-            "compute_instance_public_ip_exposed"
+            "compute_instance_public_ip_exposed",
+            "compute_instance_security_groups_attached",
+            "networking_security_group_allows_all_egress"
           ]
         },
         {
@@ -180,7 +198,9 @@
           "control_family": "Access Control",
           "check_ids": [
             "networking_port_security_disabled",
-            "objectstorage_container_public_read_acl_disabled"
+            "objectstorage_container_public_read_acl_disabled",
+            "image_not_shared_with_multiple_projects",
+            "identity_admin_role_least_privilege"
           ]
         },
         {
@@ -214,7 +234,8 @@
             "compute_instance_config_drive_enabled",
             "compute_instance_locked_status_enabled",
             "image_protected_status_enabled",
-            "image_secure_boot_enabled"
+            "image_secure_boot_enabled",
+            "networking_admin_state_down"
           ]
         },
         {
@@ -265,7 +286,8 @@
           "severity": "high",
           "control_family": "System & Communications Protection",
           "check_ids": [
-            "image_signature_verification_enabled"
+            "image_signature_verification_enabled",
+            "identity_endpoints_https_enabled"
           ]
         },
         {
@@ -286,7 +308,11 @@
           "control_family": "System & Communications Protection",
           "check_ids": [
             "blockstorage_volume_encryption_enabled",
-            "image_hw_mem_encryption_enabled"
+            "image_hw_mem_encryption_enabled",
+            "blockstorage_volume_metadata_sensitive_data",
+            "blockstorage_snapshot_metadata_sensitive_data",
+            "compute_instance_metadata_sensitive_data",
+            "objectstorage_container_metadata_sensitive_data"
           ]
         },
         {
@@ -328,7 +354,9 @@
           "check_ids": [
             "networking_security_group_allows_all_ingress_from_internet",
             "networking_security_group_allows_ssh_from_internet",
-            "networking_security_group_allows_rdp_from_internet"
+            "networking_security_group_allows_rdp_from_internet",
+            "compute_instance_security_groups_attached",
+            "networking_security_group_allows_all_egress"
           ]
         },
         {
@@ -338,7 +366,9 @@
           "severity": "high",
           "control_family": "Network Security Controls",
           "check_ids": [
-            "compute_instance_public_ip_exposed"
+            "compute_instance_public_ip_exposed",
+            "image_not_publicly_visible",
+            "image_not_shared_with_multiple_projects"
           ]
         },
         {
@@ -349,7 +379,8 @@
           "control_family": "Network Security Controls",
           "check_ids": [
             "compute_instance_isolated_private_network",
-            "networking_port_security_disabled"
+            "networking_port_security_disabled",
+            "blockstorage_volume_multiattach_disabled"
           ]
         },
         {
@@ -360,7 +391,8 @@
           "control_family": "Secure System Configuration",
           "check_ids": [
             "compute_instance_config_drive_enabled",
-            "compute_instance_locked_status_enabled"
+            "compute_instance_locked_status_enabled",
+            "compute_instance_metadata_sensitive_data"
           ]
         },
         {
@@ -381,7 +413,9 @@
           "severity": "high",
           "control_family": "Protect Stored Account Data",
           "check_ids": [
-            "blockstorage_volume_encryption_enabled"
+            "blockstorage_volume_encryption_enabled",
+            "blockstorage_volume_metadata_sensitive_data",
+            "blockstorage_snapshot_metadata_sensitive_data"
           ]
         },
         {
@@ -402,7 +436,8 @@
           "severity": "high",
           "control_family": "Protect Cardholder Data in Transit",
           "check_ids": [
-            "image_signature_verification_enabled"
+            "image_signature_verification_enabled",
+            "identity_endpoints_https_enabled"
           ]
         },
         {
@@ -434,7 +469,9 @@
           "severity": "high",
           "control_family": "Identify Users & Authenticate",
           "check_ids": [
-            "compute_instance_key_based_authentication"
+            "compute_instance_key_based_authentication",
+            "identity_users_active_status",
+            "identity_admin_role_least_privilege"
           ]
         },
         {
@@ -620,7 +657,8 @@
             "compute_instance_isolated_private_network",
             "networking_security_group_allows_all_ingress_from_internet",
             "networking_security_group_allows_ssh_from_internet",
-            "networking_security_group_allows_rdp_from_internet"
+            "networking_security_group_allows_rdp_from_internet",
+            "identity_admin_role_least_privilege"
           ]
         },
         {
@@ -630,7 +668,8 @@
           "severity": "high",
           "control_family": "Logical & Physical Access",
           "check_ids": [
-            "compute_instance_key_based_authentication"
+            "compute_instance_key_based_authentication",
+            "identity_users_active_status"
           ]
         },
         {
@@ -643,7 +682,9 @@
             "networking_security_group_allows_all_ingress_from_internet",
             "networking_security_group_allows_ssh_from_internet",
             "networking_security_group_allows_rdp_from_internet",
-            "networking_port_security_disabled"
+            "networking_port_security_disabled",
+            "compute_instance_security_groups_attached",
+            "networking_security_group_allows_all_egress"
           ]
         },
         {
@@ -665,7 +706,8 @@
           "control_family": "System Operations",
           "check_ids": [
             "objectstorage_container_listing_disabled",
-            "objectstorage_container_versioning_enabled"
+            "objectstorage_container_versioning_enabled",
+            "networking_admin_state_down"
           ]
         },
         {
@@ -688,7 +730,8 @@
           "check_ids": [
             "objectstorage_container_acl_not_globally_shared",
             "objectstorage_container_public_read_acl_disabled",
-            "objectstorage_container_write_acl_restricted"
+            "objectstorage_container_write_acl_restricted",
+            "objectstorage_container_metadata_sensitive_data"
           ]
         },
         {
@@ -711,7 +754,8 @@
           "check_ids": [
             "blockstorage_volume_encryption_enabled",
             "image_hw_mem_encryption_enabled",
-            "image_signature_verification_enabled"
+            "image_signature_verification_enabled",
+            "identity_endpoints_https_enabled"
           ]
         }
       ]
@@ -732,7 +776,10 @@
           "check_ids": [
             "compute_instance_key_based_authentication",
             "compute_instance_isolated_private_network",
-            "networking_port_security_disabled"
+            "networking_port_security_disabled",
+            "blockstorage_volume_multiattach_disabled",
+            "compute_instance_security_groups_attached",
+            "identity_admin_role_least_privilege"
           ]
         },
         {
@@ -744,7 +791,10 @@
           "check_ids": [
             "networking_security_group_allows_all_ingress_from_internet",
             "networking_security_group_allows_ssh_from_internet",
-            "networking_security_group_allows_rdp_from_internet"
+            "networking_security_group_allows_rdp_from_internet",
+            "image_not_shared_with_multiple_projects",
+            "identity_users_active_status",
+            "networking_security_group_allows_all_egress"
           ]
         },
         {
@@ -811,7 +861,12 @@
           "check_ids": [
             "compute_instance_public_ip_exposed",
             "objectstorage_container_public_read_acl_disabled",
-            "objectstorage_container_acl_not_globally_shared"
+            "objectstorage_container_acl_not_globally_shared",
+            "blockstorage_volume_metadata_sensitive_data",
+            "blockstorage_snapshot_metadata_sensitive_data",
+            "compute_instance_metadata_sensitive_data",
+            "image_not_publicly_visible",
+            "objectstorage_container_metadata_sensitive_data"
           ]
         },
         {
@@ -833,7 +888,8 @@
           "check_ids": [
             "blockstorage_volume_encryption_enabled",
             "image_hw_mem_encryption_enabled",
-            "image_signature_verification_enabled"
+            "image_signature_verification_enabled",
+            "identity_endpoints_https_enabled"
           ]
         },
         {
@@ -1689,7 +1745,9 @@
           "check_ids": [
             "compute_instance_key_based_authentication",
             "compute_instance_config_drive_enabled",
-            "compute_instance_locked_status_enabled"
+            "compute_instance_locked_status_enabled",
+            "compute_instance_security_groups_attached",
+            "compute_instance_metadata_sensitive_data"
           ]
         },
         {
@@ -1702,7 +1760,11 @@
             "blockstorage_volume_encryption_enabled",
             "blockstorage_volume_backup_exists",
             "blockstorage_snapshot_not_orphaned",
-            "blockstorage_volume_not_unattached"
+            "blockstorage_volume_not_unattached",
+            "blockstorage_volume_multiattach_disabled",
+            "blockstorage_volume_metadata_sensitive_data",
+            "blockstorage_snapshot_metadata_sensitive_data",
+            "objectstorage_container_metadata_sensitive_data"
           ]
         },
         {
@@ -1715,7 +1777,9 @@
             "networking_security_group_allows_all_ingress_from_internet",
             "networking_security_group_allows_ssh_from_internet",
             "networking_security_group_allows_rdp_from_internet",
-            "networking_port_security_disabled"
+            "networking_port_security_disabled",
+            "networking_admin_state_down",
+            "networking_security_group_allows_all_egress"
           ]
         },
         {
@@ -1728,7 +1792,21 @@
             "image_signature_verification_enabled",
             "image_protected_status_enabled",
             "image_secure_boot_enabled",
-            "compute_instance_trusted_image_certificates"
+            "compute_instance_trusted_image_certificates",
+            "image_not_publicly_visible",
+            "image_not_shared_with_multiple_projects"
+          ]
+        },
+        {
+          "id": "5.1",
+          "title": "Keystone Identity RBAC, Active Accounts & HTTPS Transport",
+          "description": "Ensure Keystone service catalog endpoints enforce TLS HTTPS, restrict administrative role assignments to least privilege, and review disabled/inactive identity accounts.",
+          "severity": "high",
+          "control_family": "Identity & Access Management",
+          "check_ids": [
+            "identity_endpoints_https_enabled",
+            "identity_users_active_status",
+            "identity_admin_role_least_privilege"
           ]
         }
       ]
