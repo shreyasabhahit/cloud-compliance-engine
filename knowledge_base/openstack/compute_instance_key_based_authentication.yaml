@@ -1,0 +1,38 @@
+control_id: compute_instance_key_based_authentication
+provider: openstack
+platform: nova
+version: '2.0'
+objective: enforce_ssh_key_auth
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: 'chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys
+
+      sudo systemctl restart sshd
+
+      ssh -i ~/.ssh/private_key username@instance_ip'
+    official_runbook_steps:
+    - 1. Navigate to **Compute > Instances > Launch Instance**
+    - 2. In **Key Pair** tab, select existing keypair or create new one
+    - 3. Launch instance with keypair attached
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: true
+    reboot_required: true
+    notes: Nova key_name is injected at instance boot/rebuild time and cannot be added
+      live via Nova API.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Compute instances use SSH key-based authentication
+    url: https://hub.prowler.com/check/compute_instance_key_based_authentication
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

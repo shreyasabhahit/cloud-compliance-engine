@@ -1,0 +1,38 @@
+control_id: blockstorage_snapshot_not_orphaned
+provider: openstack
+platform: cinder
+version: '2.0'
+objective: asset_lifecycle_hygiene
+resource_type: storage.snapshot
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: 'openstack volume snapshot list
+
+      openstack volume snapshot delete <snapshot_id>'
+    official_runbook_steps:
+    - 1. Navigate to **Block Storage > Snapshots**
+    - 2. Identify snapshots whose source volumes no longer exist
+    - 3. Review each orphaned snapshot for necessity
+    - 4. Back up data if needed by creating a volume from the snapshot
+    - 5. Delete orphaned snapshots that are no longer needed
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Deleting orphaned snapshots is irreversible; verify no retention requirement
+      exists first.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Block storage snapshots reference existing volumes
+    url: https://hub.prowler.com/check/blockstorage_snapshot_not_orphaned
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

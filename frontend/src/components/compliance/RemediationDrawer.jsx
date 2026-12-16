@@ -309,8 +309,12 @@ export default function RemediationDrawer({
       setLoadingInitial(true);
       setActionError(null);
       try {
+        const controlLookupId =
+          (finding.provider_name || '').toLowerCase() === 'openstack'
+            ? finding.check_id || finding.rule_id
+            : finding.rule_id || finding.check_id;
         const res = await api.get(
-          `/api/v1/remediations/status/${finding.integration_id || 0}/${finding.rule_id || finding.check_id}/${finding.resource_id}`
+          `/api/v1/remediations/status/${finding.integration_id || 0}/${controlLookupId}/${finding.resource_id}`
         );
         if (res.data) {
           setRemediationRecord(res.data);
@@ -337,7 +341,10 @@ export default function RemediationDrawer({
 
   if (!isOpen || !finding) return null;
 
-  const ruleId = finding.rule_id || finding.check_id || 'Unknown';
+  const isOpenStack = (finding.provider_name || '').toLowerCase() === 'openstack';
+  const ruleId = isOpenStack
+    ? finding.check_id || finding.rule_id || 'Unknown'
+    : finding.rule_id || finding.check_id || 'Unknown';
   const resourceName = finding.resource_name || finding.resource_id || 'Target Resource';
   const resourceType = finding.resource_type || 'VirtualMachine';
   const observedVal = finding.reason || finding.observed_value || 'Non-compliant';
@@ -946,7 +953,7 @@ export default function RemediationDrawer({
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        pyVmomi (Python)
+                        {isOpenStack ? 'openstacksdk (Python)' : 'pyVmomi (Python)'}
                       </button>
                       <button
                         onClick={() => setActiveCodeTab('powercli')}
@@ -956,7 +963,7 @@ export default function RemediationDrawer({
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        PowerCLI
+                        {isOpenStack ? 'OpenStack CLI' : 'PowerCLI'}
                       </button>
                       <button
                         onClick={() => setActiveCodeTab('rollback')}
@@ -1010,11 +1017,11 @@ export default function RemediationDrawer({
                     <div className="flex items-center gap-2">
                       <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                       <h5 className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                        Manual vSphere Configuration Required
+                        {isOpenStack ? 'Manual OpenStack Configuration Required' : 'Manual vSphere Configuration Required'}
                       </h5>
                     </div>
                     <p className="text-xs text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
-                      This finding will remain in its current state (<span className="font-semibold text-rose-600 dark:text-rose-400">FAIL</span>) until manual configuration is complete. Once you have applied the runbook steps above in your vSphere environment, trigger a <strong>New Compliance Scan</strong> to verify the setting and mark it as PASS.
+                      This finding will remain in its current state (<span className="font-semibold text-rose-600 dark:text-rose-400">FAIL</span>) until manual configuration is complete. Once you have applied the runbook steps above in your {isOpenStack ? 'OpenStack' : 'vSphere'} environment, trigger a <strong>New Compliance Scan</strong> to verify the setting and mark it as PASS.
                     </p>
                   </div>
                 ) : (

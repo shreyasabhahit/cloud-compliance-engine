@@ -1,0 +1,31 @@
+control_id: networking_subnet_dhcp_disabled
+provider: openstack
+platform: neutron
+version: '2.0'
+objective: enforce_managed_ip_assignment
+resource_type: network.subnet
+execution:
+  action_id: openstack_enable_subnet_dhcp
+  params:
+    is_dhcp_enabled: true
+    official_openstack_cli: openstack subnet set --dhcp <subnet_id>
+    rollback_openstack_cli: openstack subnet set --no-dhcp <subnet_id>
+  min_risk: low
+guidance:
+  prerequisites:
+  - Confirm Neutron DHCP agent is healthy on the network segment
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Enables Neutron managed DHCP on the subnet. Existing instances keep their
+      active leases while new instances receive managed IP/DNS configuration.
+  failure_modes:
+  - 'Conflict: Allocation pool or network configuration prevents enabling DHCP'
+  sources:
+  - title: Prowler OpenStack Networking Check - networking_subnet_dhcp_disabled
+    url: https://hub.prowler.com/check/networking_subnet_dhcp_disabled
+    retrieved_at: '2026-12-15'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-15T00:00:00Z'

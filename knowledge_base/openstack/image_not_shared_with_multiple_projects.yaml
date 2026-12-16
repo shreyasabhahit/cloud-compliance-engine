@@ -1,0 +1,36 @@
+control_id: image_not_shared_with_multiple_projects
+provider: openstack
+platform: glance
+version: '2.0'
+objective: restrict_image_sharing
+resource_type: compute.image
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack image remove project <image_id> <project_id>
+    official_runbook_steps:
+    - '**Reduce image sharing:**'
+    - '1. List shared members: `openstack image member list <image_id>`'
+    - 2. Review each member project for continued need
+    - '3. Remove unnecessary members: `openstack image remove project <image_id> <project_id>`'
+    - 4. Consider publishing separate images per team instead of oversharing
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Requires selecting which project IDs should retain or lose shared image
+      access.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Images are not shared with an excessive number of projects
+    url: https://hub.prowler.com/check/image_not_shared_with_multiple_projects
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

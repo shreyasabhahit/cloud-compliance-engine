@@ -1,0 +1,38 @@
+control_id: blockstorage_volume_not_unattached
+provider: openstack
+platform: cinder
+version: '2.0'
+objective: asset_lifecycle_hygiene
+resource_type: storage.volume
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: 'openstack volume list --status available
+
+      openstack volume delete <volume_id>'
+    official_runbook_steps:
+    - 1. Navigate to **Block Storage > Volumes**
+    - 2. Filter by status 'available' (unattached)
+    - 3. Review each unattached volume for necessity
+    - 4. Back up data if needed, then delete orphaned volumes
+    - 5. Implement volume lifecycle policies to prevent accumulation
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Determine whether the unattached volume should be archived/deleted or attached
+      to a server.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Block storage volumes are attached to instances
+    url: https://hub.prowler.com/check/blockstorage_volume_not_unattached
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

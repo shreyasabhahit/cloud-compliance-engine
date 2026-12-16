@@ -572,6 +572,22 @@ def trigger_scan_v1(
             detail=f"Security compliance auditing is not yet supported for '{integration.provider_name}'."
         )
 
+    resolved_frameworks = payload.framework_ids
+    if payload.framework_ids:
+        from app.services.compliance_standards_seeder import get_standards_for_provider
+        provider_standards = get_standards_for_provider(db, integration.provider_name, active_only=True)
+        valid_ids = {fw["id"] for fw in provider_standards}
+        matched_ids = [fid for fid in payload.framework_ids if fid in valid_ids]
+        if not matched_ids:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"None of the requested frameworks {payload.framework_ids} apply to provider "
+                    f"'{integration.provider_name}'. Leave framework_ids empty/null to run all active frameworks."
+                ),
+            )
+        resolved_frameworks = matched_ids
+
     now = datetime.now(timezone.utc)
     resolved_scan_name = resolve_scan_display_name(integration.name, now, payload.scan_name)
     scan = ComplianceScan(
@@ -581,7 +597,7 @@ def trigger_scan_v1(
         provider_name=integration.provider_name.lower(),
         user_id=current_user.user_id,
         status="QUEUED",
-        target_frameworks=payload.framework_ids,
+        target_frameworks=resolved_frameworks,
         created_at=now,
     )
     db.add(scan)
@@ -718,13 +734,46 @@ def _get_vmware_scg_metadata() -> Dict[str, Dict[str, Any]]:
     return _VMWARE_SCG_META_CACHE
 
 
-def is_guided_remediation(rule_id: str, setting_location: str = "", config_param: str = "", target_type: str = "") -> bool:
+def is_guided_remediation(
+    rule_id: str,
+    setting_location: str = "",
+    config_param: str = "",
+    target_type: str = "",
+    provider_name: str = "",
+) -> bool:
     """
-    Identifies whether a VMware/vSphere control requires human administrator intervention
-    (legal text, external AD/Syslog infrastructure, physical TPM 2.0 / UEFI, guest OS tools.conf,
-    ESXi CLI/shell, or site-specific architecture).
-    Such controls are guided step-by-step and must not be blindly automated via 1-click execution.
+    Identifies whether a control requires human administrator intervention vs automated 1-click fix.
     """
+    AUTOMATED_OPENSTACK_CHECKS = {
+        "compute_instance_locked_status_enabled",
+        "compute_instance_metadata_sensitive_data",
+        "image_protected_status_enabled",
+        "image_not_publicly_visible",
+        "networking_admin_state_down",
+        "networking_security_group_allows_ssh_from_internet",
+        "networking_security_group_allows_rdp_from_internet",
+        "networking_security_group_allows_all_ingress_from_internet",
+        "networking_security_group_allows_all_egress",
+        "networking_port_security_disabled",
+        "networking_subnet_dhcp_disabled",
+        "blockstorage_volume_backup_exists",
+        "blockstorage_volume_metadata_sensitive_data",
+        "blockstorage_snapshot_metadata_sensitive_data",
+        "objectstorage_container_metadata_sensitive_data",
+        "objectstorage_container_acl_not_globally_shared",
+        "objectstorage_container_public_read_acl_disabled",
+        "objectstorage_container_listing_disabled",
+        "objectstorage_container_write_acl_restricted",
+        "objectstorage_container_sync_not_enabled",
+        "objectstorage_container_versioning_enabled",
+    }
+    if rule_id in AUTOMATED_OPENSTACK_CHECKS:
+        return False
+    if (provider_name or "").lower() == "openstack" or rule_id.startswith((
+        "blockstorage_", "compute_instance_", "image_", "networking_", "objectstorage_", "identity_"
+    )):
+        return True
+
     GUIDED_RULE_IDS = {
         "esxi-8.account-dcui",
         "esxi-8.account-vpxuser",
@@ -864,6 +913,8 @@ def _resolve_all_findings_for_scan(db: Session, target_scan: ComplianceScan):
 
     all_findings = []
     res_types_set = set()
+    seen_os_findings: Dict[tuple, Dict[str, Any]] = {}
+    _sev_rank = {"critical": 4, "high": 3, "medium": 2, "low": 1, "info": 0}
 
     for fw in frameworks:
         fw_id = fw.get("id")
@@ -896,6 +947,8 @@ def _resolve_all_findings_for_scan(db: Session, target_scan: ComplianceScan):
 
             eval_checks = req.get("evaluated_checks", [])
             if not eval_checks:
+                if is_openstack and req.get("status") == "not_found":
+                    continue
                 eval_checks = [{
                     "check_id": rule_id,
                     "status": "PASS" if req.get("status") == "passed" else "FAIL",
@@ -929,20 +982,56 @@ def _resolve_all_findings_for_scan(db: Session, target_scan: ComplianceScan):
                 is_muted = c.get("is_muted", False) or check_status == "MUTED"
                 final_status = "MUTED" if is_muted else check_status
 
+                check_id_val = c.get("check_id") or rule_id
+                effective_control_id = check_id_val if is_openstack else rule_id
+                fw_ref = f"{fw_id}:{rule_id}"
+
+                if is_openstack:
+                    dedup_key = (check_id_val, str(c_res_id))
+                    existing = seen_os_findings.get(dedup_key)
+                    if existing is not None:
+                        if fw_ref not in existing["framework_refs_list"]:
+                            existing["framework_refs_list"].append(fw_ref)
+                            existing["framework_refs"] = ", ".join(existing["framework_refs_list"])
+                        if _sev_rank.get(severity_val, 0) > _sev_rank.get(existing["severity"], 0):
+                            existing["severity"] = severity_val
+                        continue
+
                 is_remediated = False
                 rem_id = None
                 if is_recent_scan and not is_muted:
-                    rem_rec = remediated_map.get(f"{rule_id}:{c_res_id}") or remediated_map.get(f"{rule_id}:{c_res_name}")
+                    rem_rec = (
+                        remediated_map.get(f"{effective_control_id}:{c_res_id}")
+                        or remediated_map.get(f"{effective_control_id}:{c_res_name}")
+                        or remediated_map.get(f"{rule_id}:{c_res_id}")
+                        or remediated_map.get(f"{rule_id}:{c_res_name}")
+                    )
                     if rem_rec:
                         final_status = "PASS"
                         is_remediated = True
                         rem_id = rem_rec.id
 
-                is_guided = is_guided_remediation(rule_id, req.get("setting_location", ""), config_param, target_type)
+                is_guided = is_guided_remediation(
+                    effective_control_id,
+                    req.get("setting_location", ""),
+                    config_param,
+                    target_type,
+                    provider_name=pname,
+                )
                 rem_mode = "guided" if is_guided else "automated"
 
-                all_findings.append({
-                    "finding_id": f"{target_scan.id}_{rule_id}_{c_res_id}",
+                finding_uid = (
+                    f"{target_scan.id}_{check_id_val}_{c_res_id}"
+                    if is_openstack
+                    else (
+                        f"{target_scan.id}_{rule_id}_{check_id_val}_{c_res_id}"
+                        if check_id_val != rule_id
+                        else f"{target_scan.id}_{rule_id}_{c_res_id}"
+                    )
+                )
+
+                item_dict = {
+                    "finding_id": finding_uid,
                     "scan_id": target_scan.id,
                     "scan_date": target_scan.completed_at or target_scan.created_at,
                     "integration_id": target_scan.integration_id,
@@ -950,9 +1039,12 @@ def _resolve_all_findings_for_scan(db: Session, target_scan: ComplianceScan):
                     "provider_name": target_scan.provider_name,
                     "framework_id": fw_id,
                     "framework_name": fw_name,
-                    "rule_id": rule_id,
-                    "title": title,
-                    "description": description,
+                    "framework_refs_list": [fw_ref],
+                    "framework_refs": fw_ref,
+                    "rule_id": check_id_val if is_openstack else rule_id,
+                    "check_id": check_id_val,
+                    "title": check_id_val.replace("_", " ").title() if is_openstack else title,
+                    "description": f"{description} (Mapped controls: {fw_ref})" if is_openstack else description,
                     "severity": severity_val,
                     "control_family": control_family,
                     "status": final_status,
@@ -982,7 +1074,17 @@ def _resolve_all_findings_for_scan(db: Session, target_scan: ComplianceScan):
                     "disa_stig_id": disa_stig_id,
                     "pci_dss_id": pci_dss_id,
                     "vcf_compatible": vcf_compatible,
-                })
+                }
+                if is_openstack:
+                    seen_os_findings[dedup_key] = item_dict
+                all_findings.append(item_dict)
+
+    if is_openstack:
+        for item in all_findings:
+            refs = item.pop("framework_refs_list", [])
+            if refs:
+                base_desc = item.get("description", "").rsplit(" (Mapped controls:", 1)[0]
+                item["description"] = f"{base_desc} (Mapped controls: {', '.join(refs)})" if base_desc else f"Mapped controls: {', '.join(refs)}"
 
     # Provider Standard Partitions
     if not is_vmware:
@@ -1074,7 +1176,7 @@ def _resolve_all_findings_for_scan(db: Session, target_scan: ComplianceScan):
                 cid = "identity"
             elif any(c in rt for c in ["neutron", "network", "port", "router", "security_group"]):
                 cid = "network"
-            elif any(c in rt for c in ["cinder", "volume", "snapshot"]):
+            elif any(c in rt for c in ["cinder", "volume", "snapshot", "swift", "container"]):
                 cid = "storage"
             else:
                 cid = "compute"
@@ -1181,7 +1283,7 @@ def _filter_findings_list(
     if search:
         s_terms = search.lower().split()
         def matches_search(f):
-            combined = f"{f['rule_id']} {f['title']} {f['description']} {f['resource_name']} {f['resource_id']} {f['control_family']} {f['reason']}".lower()
+            combined = f"{f['rule_id']} {f.get('check_id', '')} {f.get('framework_refs', '')} {f['title']} {f['description']} {f['resource_name']} {f['resource_id']} {f['control_family']} {f['reason']}".lower()
             return all(term in combined for term in s_terms)
         filtered = [f for f in filtered if matches_search(f)]
 
@@ -1740,13 +1842,26 @@ def get_compliance_findings_v1(
     )
 
     # Groupings for Rule-Centric and Resource-Centric UI tabs
+    is_os_scan = (target_scan.provider_name or "").lower() == "openstack"
     by_rules_dict = {}
+    seen_rule_res = set()
     for f in filtered:
-        rid = f["rule_id"]
+        rid = (f.get("check_id") or f["rule_id"]) if is_os_scan else f["rule_id"]
+        res_dedup_key = (rid, f["resource_id"])
+        if is_os_scan and res_dedup_key in seen_rule_res:
+            continue
+        seen_rule_res.add(res_dedup_key)
+
         if rid not in by_rules_dict:
+            rule_title = (
+                f"{rid.replace('_', ' ').title()} ({f['rule_id']})"
+                if is_os_scan and f.get("check_id")
+                else f["title"]
+            )
             by_rules_dict[rid] = {
                 "rule_id": rid,
-                "title": f["title"],
+                "check_id": f.get("check_id") or rid,
+                "title": rule_title,
                 "description": f["description"],
                 "severity": f["severity"],
                 "control_family": f["control_family"],
@@ -1770,6 +1885,12 @@ def get_compliance_findings_v1(
             rentry["muted_checks"] += 1
         rentry["checks"].append({
             "finding_id": f["finding_id"],
+            "rule_id": f["rule_id"],
+            "check_id": f.get("check_id") or f["rule_id"],
+            "provider_name": f.get("provider_name"),
+            "integration_id": f.get("integration_id"),
+            "scan_id": f.get("scan_id"),
+            "framework_id": f.get("framework_id"),
             "resource_name": f["resource_name"],
             "resource_id": f["resource_id"],
             "resource_type": f["resource_type"],
@@ -1795,8 +1916,14 @@ def get_compliance_findings_v1(
         })
 
     by_resources_dict = {}
+    seen_res_check = set()
     for f in filtered:
         rname = f["resource_name"]
+        cid_key = f.get("check_id") or f["rule_id"]
+        if is_os_scan and (rname, cid_key) in seen_res_check:
+            continue
+        seen_res_check.add((rname, cid_key))
+
         if rname not in by_resources_dict:
             by_resources_dict[rname] = {
                 "resource_name": rname,
@@ -1821,6 +1948,11 @@ def get_compliance_findings_v1(
         res_entry["checks"].append({
             "finding_id": f["finding_id"],
             "rule_id": f["rule_id"],
+            "check_id": cid_key,
+            "provider_name": f.get("provider_name"),
+            "integration_id": f.get("integration_id"),
+            "scan_id": f.get("scan_id"),
+            "framework_id": f.get("framework_id"),
             "title": f["title"],
             "severity": f["severity"],
             "status": f["status"],
@@ -2160,9 +2292,9 @@ def get_scan_drift_v1(
     curr_findings, _, _, _, _ = _resolve_all_findings_for_scan(db, target_scan)
     prev_findings, _, _, _, _ = _resolve_all_findings_for_scan(db, prev_scan)
 
-    # Build lookup map for previous findings by unique key: (rule_id, resource_id)
+    # Build lookup map for previous findings by unique key: (check_id/rule_id, resource_id)
     def make_finding_key(f):
-        return f"{f.get('rule_id')}::{f.get('resource_id', 'global')}"
+        return f"{f.get('check_id') or f.get('rule_id')}::{f.get('resource_id', 'global')}"
 
     prev_map = {make_finding_key(f): f for f in prev_findings}
     curr_map = {make_finding_key(f): f for f in curr_findings}
@@ -2568,3 +2700,40 @@ def get_compliance_resource_inventory_v1(
     uid = current_user.user_id if current_user.role != "superadmin" else None
     metrics = _compute_dashboard_metrics(db, user_id=uid, integration_id=integration_id, provider_name=provider_name)
     return {"categories": metrics["resource_inventory"], "inventory": metrics["resource_inventory"]}
+
+
+@api_router.get("/catalog", response_model=Dict[str, Any])
+def get_checks_catalog_v1(
+    provider: Optional[str] = Query("all", description="Filter by provider: all, openstack, vmware"),
+    mode: Optional[str] = Query("all", description="Filter by remediation mode: all, automated, guided"),
+    severity: Optional[str] = Query("all", description="Filter by severity"),
+    search: Optional[str] = Query(None, description="Search checks, titles, CLI commands, or frameworks"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Return full documented checks & remediation catalog for OpenStack and VMware."""
+    from app.services.catalog_service import build_checks_catalog
+    return build_checks_catalog(db, provider=provider, mode=mode, severity=severity, search=search)
+
+
+@api_router.get("/catalog/export")
+def export_checks_catalog_v1(
+    provider: Optional[str] = Query("all", description="Filter by provider: all, openstack, vmware"),
+    mode: Optional[str] = Query("all", description="Filter by remediation mode: all, automated, guided"),
+    severity: Optional[str] = Query("all", description="Filter by severity"),
+    search: Optional[str] = Query(None),
+    format: str = Query("csv", description="Export format: csv, json, or md"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Download OpenStack and VMware checks & remediation documentation as CSV, JSON, or Markdown."""
+    from fastapi.responses import Response
+    from app.services.catalog_service import build_checks_catalog, export_catalog_bytes
+
+    catalog = build_checks_catalog(db, provider=provider, mode=mode, severity=severity, search=search)
+    payload, media_type, filename = export_catalog_bytes(catalog, fmt=format)
+    return Response(
+        content=payload,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

@@ -1,0 +1,32 @@
+control_id: objectstorage_container_public_read_acl_disabled
+provider: openstack
+platform: swift
+version: '2.0'
+objective: restrict_storage_acl
+resource_type: storage.container
+execution:
+  action_id: openstack_harden_swift_container
+  params:
+    mode: public_read
+    official_openstack_cli: swift post --read-acl "" <container_name>
+    rollback_openstack_cli: swift post --read-acl ".r:*" <container_name>
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Valid OpenStack scoped credentials with write permissions on the target service
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Removes public read (.r:*) from the Swift container read ACL without affecting
+      stored objects.
+  failure_modes:
+  - 'Forbidden: Insufficient OpenStack policy role permissions'
+  - 'NotFound: Resource no longer exists'
+  sources:
+  - title: Object storage containers do not grant anonymous read access
+    url: https://hub.prowler.com/check/objectstorage_container_public_read_acl_disabled
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

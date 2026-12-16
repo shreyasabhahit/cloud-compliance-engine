@@ -1,0 +1,36 @@
+control_id: compute_instance_isolated_private_network
+provider: openstack
+platform: nova
+version: '2.0'
+objective: network_isolation
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack server remove floating ip <instance_id> <floating_ip>
+    official_runbook_steps:
+    - 1. Navigate to **Compute > Instances**
+    - 2. Select instance with public IP
+    - 3. Click **Actions > Disassociate Floating IP**
+    - 4. Confirm disassociation
+    - 5. Access instance via bastion host or VPN instead
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Removing floating IPs or external interfaces interrupts external reachability
+      to the VM.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Compute instances are isolated in private networks
+    url: https://hub.prowler.com/check/compute_instance_isolated_private_network
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

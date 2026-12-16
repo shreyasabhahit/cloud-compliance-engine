@@ -1,0 +1,35 @@
+control_id: networking_security_group_allows_ssh_from_internet
+provider: openstack
+platform: neutron
+version: '2.0'
+objective: restrict_network_ingress
+resource_type: network.security_group
+execution:
+  action_id: openstack_revoke_sg_internet_rule
+  params:
+    mode: ssh
+    port: 22
+    official_openstack_cli: openstack security group rule delete <rule_id>
+    rollback_openstack_cli: openstack security group rule create --ingress --ethertype IPv4 --protocol tcp --dst-port 22 --remote-ip 0.0.0.0/0 <sg_id>
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Ensure bastion/VPN or corporate CIDR SSH access exists if SSH administration is
+    required
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Removes ingress security group rules exposing TCP port 22 to 0.0.0.0/0 or
+      ::/0. Existing SSH sessions may be dropped once Neutron updates conntrack/OVS
+      flows.
+  failure_modes:
+  - 'NotFound: Security group or rule no longer exists'
+  - 'Conflict: Insufficient Neutron RBAC permissions for shared/other-project SG'
+  sources:
+  - title: Prowler OpenStack Networking Check - networking_security_group_allows_ssh_from_internet
+    url: https://hub.prowler.com/check/networking_security_group_allows_ssh_from_internet
+    retrieved_at: '2026-12-15'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-15T00:00:00Z'

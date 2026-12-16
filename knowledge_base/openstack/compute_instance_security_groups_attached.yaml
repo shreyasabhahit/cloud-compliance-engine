@@ -1,0 +1,36 @@
+control_id: compute_instance_security_groups_attached
+provider: openstack
+platform: nova
+version: '2.0'
+objective: enforce_network_segmentation
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack server add security group <instance_id> <security_group_name>
+    official_runbook_steps:
+    - 1. Navigate to **Compute > Instances**
+    - 2. Select instance without security groups
+    - 3. Click **Actions > Edit Security Groups**
+    - 4. Add at least one security group
+    - 5. Click **Save**
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Attaching a security group filters traffic immediately; verify required
+      application ingress/egress rules first.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Compute instances have security groups attached
+    url: https://hub.prowler.com/check/compute_instance_security_groups_attached
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

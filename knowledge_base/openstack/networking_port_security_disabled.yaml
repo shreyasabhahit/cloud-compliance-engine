@@ -1,0 +1,33 @@
+control_id: networking_port_security_disabled
+provider: openstack
+platform: neutron
+version: '2.0'
+objective: enforce_anti_spoofing
+resource_type: network.port
+execution:
+  action_id: openstack_enable_port_security
+  params:
+    is_port_security_enabled: true
+    official_openstack_cli: openstack port set --enable-port-security <port_id>
+    rollback_openstack_cli: openstack port set --disable-port-security <port_id>
+  min_risk: low
+guidance:
+  prerequisites:
+  - Port must not use custom allowed_address_pairs incompatible with port security or
+    be an external router gateway port
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Re-enables Neutron anti-spoofing and security group enforcement on the target
+      port or network without rebooting attached instances.
+  failure_modes:
+  - 'Conflict: Port security cannot be enabled while allowed_address_pairs or missing
+    extension exists'
+  sources:
+  - title: Prowler OpenStack Networking Check - networking_port_security_disabled
+    url: https://hub.prowler.com/check/networking_port_security_disabled
+    retrieved_at: '2026-12-15'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-15T00:00:00Z'

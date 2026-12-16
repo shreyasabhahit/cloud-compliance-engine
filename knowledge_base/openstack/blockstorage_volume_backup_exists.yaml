@@ -1,0 +1,33 @@
+control_id: blockstorage_volume_backup_exists
+provider: openstack
+platform: cinder
+version: '2.0'
+objective: enforce_data_backup
+resource_type: storage.volume
+execution:
+  action_id: openstack_create_volume_backup
+  params:
+    force: true
+    official_openstack_cli: openstack volume backup create --force --name compliance-backup
+      <volume_id>
+    rollback_openstack_cli: openstack volume backup delete <backup_id>
+  min_risk: low
+guidance:
+  prerequisites:
+  - Valid OpenStack scoped credentials with write permissions on the target service
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Creates a live Cinder volume backup (--force) without detaching the volume
+      or rebooting instances.
+  failure_modes:
+  - 'Forbidden: Insufficient OpenStack policy role permissions'
+  - 'NotFound: Resource no longer exists'
+  sources:
+  - title: Block storage volumes have at least one backup
+    url: https://hub.prowler.com/check/blockstorage_volume_backup_exists
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

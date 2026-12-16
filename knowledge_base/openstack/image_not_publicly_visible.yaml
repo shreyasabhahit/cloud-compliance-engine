@@ -1,0 +1,33 @@
+control_id: image_not_publicly_visible
+provider: openstack
+platform: glance
+version: '2.0'
+objective: restrict_public_exposure
+resource_type: compute.image
+execution:
+  action_id: openstack_set_image_visibility
+  params:
+    visibility: private
+    official_openstack_cli: openstack image set --private <image_id>
+    rollback_openstack_cli: openstack image set --public <image_id>
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Confirm other projects do not rely on public visibility of this image before switching
+    to private
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Running instances already booted from the image continue unaffected. Other
+      tenants will no longer see or launch new instances from this image unless shared
+      explicitly.
+  failure_modes:
+  - 'Forbidden: Publicize/unpublicize image requires Glance admin or owner permissions'
+  sources:
+  - title: Prowler OpenStack Image Check - image_not_publicly_visible
+    url: https://hub.prowler.com/check/image_not_publicly_visible
+    retrieved_at: '2026-12-15'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-15T00:00:00Z'

@@ -1,0 +1,33 @@
+control_id: objectstorage_container_versioning_enabled
+provider: openstack
+platform: swift
+version: '2.0'
+objective: enforce_object_versioning
+resource_type: storage.container
+execution:
+  action_id: openstack_harden_swift_container
+  params:
+    mode: enable_versioning
+    official_openstack_cli: 'openstack container create <container>_versions && swift
+      post --header "X-Versions-Location: <container>_versions" <container>'
+    rollback_openstack_cli: 'swift post --header "X-Remove-Versions-Location: x" <container>'
+  min_risk: low
+guidance:
+  prerequisites:
+  - Valid OpenStack scoped credentials with write permissions on the target service
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Creates a backup versions container and enables Swift object versioning
+      live without affecting existing objects.
+  failure_modes:
+  - 'Forbidden: Insufficient OpenStack policy role permissions'
+  - 'NotFound: Resource no longer exists'
+  sources:
+  - title: Object storage containers have versioning enabled
+    url: https://hub.prowler.com/check/objectstorage_container_versioning_enabled
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

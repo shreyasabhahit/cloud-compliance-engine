@@ -1,0 +1,42 @@
+control_id: image_signature_verification_enabled
+provider: openstack
+platform: glance
+version: '2.0'
+objective: enforce_image_signing
+resource_type: compute.image
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack image set --property img_signature=<sig> --property
+      img_signature_hash_method=SHA-256 --property img_signature_key_type=RSA-PSS
+      --property img_signature_certificate_uuid=<barbican_uuid> <image_id>
+    official_runbook_steps:
+    - '**Sign images using Barbican:**'
+    - 1. Create a signing key and certificate in Barbican
+    - 2. Sign the image data with the private key
+    - '3. Upload the image with signature properties:'
+    - '`openstack image create --property img_signature=<base64_signature> --property
+      img_signature_hash_method=SHA-256 --property img_signature_key_type=RSA-PSS
+      --property img_signature_certificate_uuid=<barbican_cert_uuid> <image_name>`'
+    - '4. Configure Nova to verify signatures: set `verify_glance_signatures = True`
+      in nova.conf'
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Requires signing the image artifact and storing the signing certificate
+      in Barbican.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Images have cryptographic signature verification enabled
+    url: https://hub.prowler.com/check/image_signature_verification_enabled
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

@@ -144,6 +144,7 @@ def get_scan_analytics(
     user_id: Optional[int],
     scan_id: Optional[int] = None,
     scan_name: Optional[str] = None,
+    provider: Optional[str] = None,
     compare_previous: bool = True,
     rule_query: Optional[str] = None,
     status_filter: str = "FAIL",
@@ -155,6 +156,10 @@ def get_scan_analytics(
     base_q = db.query(ComplianceScan).filter(ComplianceScan.status == "COMPLETED")
     if user_id is not None:
         base_q = base_q.filter(ComplianceScan.user_id == user_id)
+    if provider and provider.strip().lower() not in ("all", ""):
+        prov_low = provider.strip().lower()
+        prov_list = ["vmware", "vsphere"] if prov_low in ("vmware", "vsphere") else [prov_low]
+        base_q = base_q.filter(ComplianceScan.provider_name.in_(prov_list))
 
     if scan_id is not None:
         target = base_q.filter(ComplianceScan.id == scan_id).first()

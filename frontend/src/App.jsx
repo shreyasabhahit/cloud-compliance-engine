@@ -11,6 +11,7 @@ import { FindingsPage } from './pages/FindingsPage';
 import { ProvidersPage } from './pages/ProvidersPage';
 import { AIAdvisorPage } from './pages/AIAdvisorPage';
 import { RemediationHistoryPage } from './pages/RemediationHistoryPage';
+import { ChecksCatalogPage } from './pages/ChecksCatalogPage';
 
 function App() {
   return (
@@ -40,6 +41,7 @@ function App() {
               <Route path="scans" element={<ScansPage />} />
               <Route path="findings" element={<FindingsPage />} />
               <Route path="remediations" element={<RemediationHistoryPage />} />
+              <Route path="catalog" element={<ChecksCatalogPage />} />
               <Route path="ai-advisor" element={<AIAdvisorPage />} />
 
               {/* Configurations */}

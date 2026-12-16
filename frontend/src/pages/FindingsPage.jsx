@@ -438,9 +438,13 @@ export const FindingsPage = () => {
 
     setMuting(true);
     try {
+      const controlKey =
+        (selectedFinding.provider_name || '').toLowerCase() === 'openstack'
+          ? selectedFinding.check_id || selectedFinding.rule_id
+          : selectedFinding.rule_id;
       await api.post('/api/v1/compliance/mute', {
         integration_id: findingsData.scan.integration_id,
-        check_id: selectedFinding.rule_id,
+        check_id: controlKey,
         resource_id: selectedFinding.resource_id,
         resource_name: selectedFinding.resource_name,
         resource_type: selectedFinding.resource_type,
@@ -449,7 +453,7 @@ export const FindingsPage = () => {
         description: muteDescription,
       });
 
-      showToast('success', 'Finding Muted', `Rule ${selectedFinding.rule_id} marked as muted.`);
+      showToast('success', 'Finding Muted', `Rule ${controlKey} marked as muted.`);
       setMuteModalOpen(false);
       setSelectedFinding(null);
       fetchFindings();
@@ -462,12 +466,16 @@ export const FindingsPage = () => {
 
   const handleUnmute = async (finding) => {
     try {
+      const controlKey =
+        (finding.provider_name || '').toLowerCase() === 'openstack'
+          ? finding.check_id || finding.rule_id
+          : finding.rule_id;
       await api.post('/api/v1/compliance/unmute', {
         integration_id: findingsData.scan.integration_id,
-        check_id: finding.rule_id,
+        check_id: controlKey,
         resource_id: finding.resource_id,
       });
-      showToast('success', 'Finding Unmuted', `Rule ${finding.rule_id} has been restored to active audit.`);
+      showToast('success', 'Finding Unmuted', `Rule ${controlKey} has been restored to active audit.`);
       setSelectedFinding(null);
       fetchFindings();
     } catch (err) {
@@ -496,7 +504,7 @@ export const FindingsPage = () => {
 
       // 2. Update by_rules (Rules View Grid)
       const updatedByRules = (prev.by_rules || []).map((r) => {
-        if (r.rule_id === controlId) {
+        if (r.rule_id === controlId || r.check_id === controlId) {
           let newlyPassed = 0;
           let newlyFailed = 0;
           const updatedChecks = (r.checks || []).map((chk) => {
@@ -531,7 +539,7 @@ export const FindingsPage = () => {
       const updatedByResources = (prev.by_resources || []).map((res) => {
         if (res.resource_id === resourceId || res.resource_name === resourceId) {
           const updatedChecks = (res.checks || []).map((chk) => {
-            if (chk.rule_id === controlId) {
+            if (chk.rule_id === controlId || chk.check_id === controlId) {
               return {
                 ...chk,
                 status: newStatus,
@@ -1190,7 +1198,11 @@ export const FindingsPage = () => {
                                       e.stopPropagation();
                                       setSelectedFinding({
                                         ...chk,
-                                        rule_id: r.rule_id,
+                                        rule_id: chk.rule_id || r.rule_id,
+                                        check_id: chk.check_id || r.check_id || r.rule_id,
+                                        provider_name: chk.provider_name || currentScan?.provider_name,
+                                        integration_id: chk.integration_id || currentScan?.integration_id,
+                                        scan_id: chk.scan_id || currentScan?.id,
                                         title: r.title,
                                         description: r.description,
                                         severity: r.severity,
@@ -1298,7 +1310,11 @@ export const FindingsPage = () => {
                                       e.stopPropagation();
                                       setSelectedFinding({
                                         ...chk,
+                                        provider_name: chk.provider_name || currentScan?.provider_name,
+                                        integration_id: chk.integration_id || currentScan?.integration_id,
+                                        scan_id: chk.scan_id || currentScan?.id,
                                         resource_name: res.resource_name,
+                                        resource_id: chk.resource_id || res.resource_id,
                                         resource_type: res.resource_type,
                                       });
                                     }}
@@ -1306,7 +1322,7 @@ export const FindingsPage = () => {
                                   >
                                     <div className="min-w-0 pr-2">
                                       <span className="font-mono font-bold text-[11px] text-indigo-600 dark:text-indigo-400">
-                                        {chk.rule_id}
+                                        {chk.check_id && chk.check_id !== chk.rule_id ? chk.check_id : chk.rule_id}
                                       </span>
                                       <p className="font-semibold text-slate-800 dark:text-slate-200 truncate mt-0.5">
                                         {chk.title}
@@ -1368,6 +1384,11 @@ export const FindingsPage = () => {
                             <div className="font-mono font-bold text-xs text-indigo-600 dark:text-indigo-400">
                               {item.rule_id}
                             </div>
+                            {item.check_id && item.check_id !== item.rule_id && (
+                              <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                {item.check_id}
+                              </div>
+                            )}
                             <p className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-1 mt-0.5">
                               {item.title}
                             </p>

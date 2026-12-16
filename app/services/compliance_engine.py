@@ -362,16 +362,37 @@ class OpenStackComplianceScanner:
             scan.status = "RUNNING"
             self.db.commit()
 
+            if not self.frameworks:
+                raise ValueError(
+                    f"No active OpenStack compliance frameworks matched target_frameworks={self.target_framework_ids}."
+                )
+
             integration = self.db.query(ApiIntegration).filter(
                 ApiIntegration.integration_id == scan.integration_id
             ).first()
             if not integration:
                 raise ValueError(f"Integration ID {scan.integration_id} not found.")
 
-            self._set_openstack_env_vars(integration)
-            temp_dir = tempfile.mkdtemp(prefix="prowler_compliance_")
+            from app.services.cloud_manager import OpenStackManager
+            from app.services.openstack_scanner import run_openstack_checks
 
-            findings = self._run_live_prowler(temp_dir)
+            region = (integration.auth_data or {}).get("region_name") or "RegionOne"
+            with OpenStackManager(integration) as os_mgr:
+                conn = os_mgr._get_connection()
+                scan_result = run_openstack_checks(
+                    conn,
+                    frameworks=self.frameworks,
+                    region_name=region,
+                )
+            findings = scan_result["findings"]
+            if not scan_result.get("checks_executed"):
+                raise ValueError("OpenStack scan executed 0 compliance checks.")
+            if not findings and scan_result.get("errors"):
+                raise ValueError(f"OpenStack inventory collection failed: {scan_result['errors']}")
+            print(
+                f"[INFO] OpenStack native scan executed {len(scan_result['checks_executed'])} checks "
+                f"(snapshot={scan_result['snapshot_ms']}ms, findings={len(findings)})"
+            )
 
             active_mutes = self.db.query(ComplianceMuteRule).filter(
                 ComplianceMuteRule.integration_id == scan.integration_id,

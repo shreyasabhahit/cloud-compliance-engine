@@ -92,11 +92,14 @@ def format_kb_entry_chunk(entry: KBEntry) -> Tuple[str, Dict[str, Any]]:
     baseline = params.get("value")
     pcli_rem = params.get("official_powercli_remediation") or ""
     pcli_ass = params.get("official_powercli_assessment") or ""
+    os_cli = params.get("official_openstack_cli") or ""
+    os_rb = params.get("rollback_openstack_cli") or ""
+    os_steps = params.get("official_runbook_steps") or []
 
     lines = [
         f"Control ID: {entry.control_id}",
         f"Provider: {entry.provider} ({entry.platform} {entry.version}) | Resource Type: {entry.resource_type}",
-        f"Objective: {entry.objective or 'N/A'} | Risk: {execution.get('min_risk', 'medium')}",
+        f"Objective: {entry.objective or 'N/A'} | Risk: {execution.get('min_risk', 'medium')} | Action: {execution.get('action_id', 'manual_guidance')}",
     ]
     if option:
         lines.append(f"Parameter / Location: {option} | Required Baseline: {baseline}")
@@ -113,6 +116,12 @@ def format_kb_entry_chunk(entry: KBEntry) -> Tuple[str, Dict[str, Any]]:
         lines.append(f"Official PowerCLI Remediation: {pcli_rem}")
     if pcli_ass and pcli_ass != "N/A":
         lines.append(f"Official PowerCLI Assessment: {pcli_ass}")
+    if os_cli:
+        lines.append(f"Official OpenStack CLI Remediation: {os_cli}")
+    if os_rb:
+        lines.append(f"OpenStack Rollback CLI: {os_rb}")
+    if os_steps:
+        lines.append("Runbook Steps: " + " | ".join(str(s) for s in os_steps))
 
     text = "\n".join(lines)
     payload: Dict[str, Any] = {
@@ -132,6 +141,8 @@ def format_kb_entry_chunk(entry: KBEntry) -> Tuple[str, Dict[str, Any]]:
         "reboot_required": bool(impact.get("reboot_required", False)),
         "powercli_remediation": pcli_rem,
         "powercli_assessment": pcli_ass,
+        "cli_command": os_cli or pcli_rem or pcli_ass,
+        "rollback_command": os_rb,
         "text": text,
     }
     return text, payload
@@ -276,12 +287,15 @@ def format_standard_requirement_chunk(std: ComplianceStandard, req: Dict[str, An
     target_type = req.get("target_type", "")
     pcli_ass = req.get("powercli_assessment", "")
     remediation = req.get("remediation", "")
+    check_ids = req.get("check_ids") or []
 
     lines = [
         f"Framework: {std.name} ({std.framework_id} v{std.version}) | Provider: {std.provider_name}",
         f"Requirement ID: {req_id} | Title: {title}",
-        f"Severity: {severity} | Control Family: {family} | Target: {target_type or 'vSphere'}",
+        f"Severity: {severity} | Control Family: {family} | Target: {target_type or std.provider_name}",
     ]
+    if check_ids:
+        lines.append(f"Mapped Check IDs: {', '.join(str(c) for c in check_ids)}")
     if desc:
         lines.append(f"Rationale & Description: {desc}")
     if param:
@@ -297,6 +311,7 @@ def format_standard_requirement_chunk(std: ComplianceStandard, req: Dict[str, An
         "provider": "vmware" if std.provider_name in ("vsphere", "vmware") else std.provider_name,
         "framework_id": std.framework_id,
         "rule_id": req_id,
+        "check_ids": [str(c) for c in check_ids],
         "title": title,
         "severity": severity,
         "control_family": family,
@@ -326,6 +341,29 @@ def ingest_standard_requirements(framework_id: str = "VMware-8.0", batch_size: i
     return {"source_type": "standard_req", "framework_id": framework_id, "elapsed_ms": int((time.perf_counter() - t0) * 1000), **stats}
 
 
+def ingest_provider_standards(provider: str = "openstack", batch_size: int = 32) -> Dict[str, Any]:
+    """Ingest all active ComplianceStandard requirements for a provider (e.g. all 19 OpenStack frameworks)."""
+    t0 = time.perf_counter()
+    norm_prov = "vsphere" if provider.lower() in ("vmware", "vsphere") else provider.lower()
+    db = SessionLocal()
+    try:
+        stds = db.query(ComplianceStandard).filter(
+            ComplianceStandard.provider_name == norm_prov,
+            ComplianceStandard.is_active == True,
+        ).all()
+        items: List[Tuple[str, str, Dict[str, Any]]] = []
+        for std in stds:
+            for req in std.requirements or []:
+                text, payload = format_standard_requirement_chunk(std, req)
+                unique_key = f"{std.provider_name}:{std.framework_id}:{req.get('id')}"
+                items.append((make_point_id("standard_req", unique_key), text, payload))
+    finally:
+        db.close()
+
+    stats = _upsert_chunks_batched(items, batch_size=batch_size, skip_unchanged=True)
+    return {"source_type": "standard_req", "provider": provider, "frameworks": len(stds), "elapsed_ms": int((time.perf_counter() - t0) * 1000), **stats}
+
+
 def ingest_scan_findings(scan_id: Optional[int] = None, batch_size: int = 32) -> Dict[str, Any]:
     """
     Ingest the latest COMPLETED scan findings (or a specific scan_id) per integration.
@@ -347,9 +385,10 @@ def ingest_scan_findings(scan_id: Optional[int] = None, batch_size: int = 32) ->
         findings = ComplianceEngine.decompress_json(report.native_findings_data)
 
         severity_map: Dict[str, str] = {}
-        vmware_std = db.query(ComplianceStandard).filter(ComplianceStandard.framework_id == "VMware-8.0").first()
-        if vmware_std:
-            for req in vmware_std.requirements or []:
+        prov_norm = "vsphere" if (scan.provider_name or "").lower() in ("vsphere", "vmware") else (scan.provider_name or "").lower()
+        stds = db.query(ComplianceStandard).filter(ComplianceStandard.provider_name == prov_norm).all()
+        for std in stds:
+            for req in std.requirements or []:
                 for cid in req.get("check_ids", [req.get("id")]):
                     severity_map[str(cid).lower()] = req.get("severity", "medium")
 

@@ -1,0 +1,32 @@
+control_id: networking_security_group_allows_all_ingress_from_internet
+provider: openstack
+platform: neutron
+version: '2.0'
+objective: restrict_network_ingress
+resource_type: network.security_group
+execution:
+  action_id: openstack_revoke_sg_internet_rule
+  params:
+    mode: all_ingress
+    official_openstack_cli: openstack security group rule delete <rule_id>
+    rollback_openstack_cli: openstack security group rule create --ingress --ethertype IPv4 --remote-ip 0.0.0.0/0 <sg_id>
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Verify explicit required application ports are defined in separate rules before
+    removing wildcard ingress
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Removes unrestricted all-port ingress rules from 0.0.0.0/0 or ::/0 on the
+      target security group.
+  failure_modes:
+  - 'NotFound: Security group or rule no longer exists'
+  sources:
+  - title: Prowler OpenStack Networking Check - networking_security_group_allows_all_ingress_from_internet
+    url: https://hub.prowler.com/check/networking_security_group_allows_all_ingress_from_internet
+    retrieved_at: '2026-12-15'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-15T00:00:00Z'

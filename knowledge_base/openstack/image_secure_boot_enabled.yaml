@@ -1,0 +1,38 @@
+control_id: image_secure_boot_enabled
+provider: openstack
+platform: glance
+version: '2.0'
+objective: enforce_secure_boot
+resource_type: compute.image
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack image set --property os_secure_boot=required
+      <image_id>
+    official_runbook_steps:
+    - '**Enable Secure Boot:**'
+    - 1. Verify the image supports UEFI boot mode
+    - '2. Set the Secure Boot property: `openstack image set --property os_secure_boot=required
+      <image_id>`'
+    - 3. Ensure the image also has `hw_firmware_type=uefi` set
+    - 4. Use a compatible flavor and verify boot succeeds
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Requires UEFI-capable image and q35 machine type; legacy BIOS images will
+      fail to boot if changed blindly.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Images have Secure Boot set to required
+    url: https://hub.prowler.com/check/image_secure_boot_enabled
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

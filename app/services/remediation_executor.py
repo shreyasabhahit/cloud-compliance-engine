@@ -138,6 +138,10 @@ def execute_remediation(
     if not integration:
         return False, f"Integration {remediation.integration_id} not found.", {}
 
+    if (integration.provider_name or "").lower() == "openstack" or (remediation.provider or "").lower() == "openstack":
+        from app.services.openstack_remediation import execute_openstack_remediation
+        return execute_openstack_remediation(db=db, remediation=remediation, integration=integration, applied_by=applied_by)
+
     # Update status to APPLYING
     remediation.status = "APPLYING"
     remediation.applied_by = applied_by
@@ -716,6 +720,10 @@ def execute_remediation_rollback(
     integration = db.query(ApiIntegration).filter_by(integration_id=remediation.integration_id).first()
     if not integration:
         return False, f"Integration {remediation.integration_id} not found.", {}
+
+    if (integration.provider_name or "").lower() == "openstack" or (remediation.provider or "").lower() == "openstack":
+        from app.services.openstack_remediation import execute_openstack_rollback
+        return execute_openstack_rollback(db=db, remediation=remediation, integration=integration)
 
     from pyVim.connect import SmartConnect, Disconnect
     from pyVmomi import vim

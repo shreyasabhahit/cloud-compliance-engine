@@ -1,0 +1,37 @@
+control_id: compute_instance_trusted_image_certificates
+provider: openstack
+platform: nova
+version: '2.0'
+objective: enforce_image_trust
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack server create --trusted-image-certificate-id
+      <cert_uuid> ...
+    official_runbook_steps:
+    - 1. Enable Glance image signature verification in glance-api.conf
+    - 2. Install Barbican for certificate storage
+    - 3. Sign images using glance-manage or GPG tooling
+    - 4. Upload certificates to Barbican
+    - 5. Launch instances with trusted-image-certificate-id parameter
+    - 'Note: This requires administrator privileges and Glance/Nova configuration'
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: true
+    reboot_required: true
+    notes: Trusted image certificate validation occurs at instance boot/rebuild time.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Compute instances use trusted image certificates
+    url: https://hub.prowler.com/check/compute_instance_trusted_image_certificates
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

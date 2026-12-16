@@ -1,0 +1,32 @@
+control_id: objectstorage_container_acl_not_globally_shared
+provider: openstack
+platform: swift
+version: '2.0'
+objective: restrict_storage_acl
+resource_type: storage.container
+execution:
+  action_id: openstack_harden_swift_container
+  params:
+    mode: acl_global
+    official_openstack_cli: swift post --read-acl "" --write-acl "" <container_name>
+    rollback_openstack_cli: swift post --read-acl "<prev_acl>" <container_name>
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Valid OpenStack scoped credentials with write permissions on the target service
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Strips global wildcard ACL entries (.r:*, *:*, *) from the Swift container
+      without interrupting existing private project access.
+  failure_modes:
+  - 'Forbidden: Insufficient OpenStack policy role permissions'
+  - 'NotFound: Resource no longer exists'
+  sources:
+  - title: Object storage container read ACL is not globally shared
+    url: https://hub.prowler.com/check/objectstorage_container_acl_not_globally_shared
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

@@ -28,10 +28,11 @@ AGENT_TOOLS: List[Dict[str, Any]] = [
             "name": "get_scan_analytics",
             "description": (
                 "Fetch exact compliance scan counts, overall compliance score, breakdown by resource type "
-                "(VirtualMachine, HostSystem, vCenter, vSAN), top failing rules, complete lists of resources "
-                "failing/passing a specific rule or topic (`rule_query`), and newly failed / resolved drift "
-                "compared to the previous scan from PostgreSQL. ALWAYS use this for numbers, counts, totals, "
-                "'final count' checks, listing all affected VMs/hosts for a rule, percentages, or scan-to-scan changes."
+                "(VMware VirtualMachine/HostSystem/vCenter/vSAN or OpenStack Nova/Glance/Neutron/Cinder/Keystone), "
+                "top failing rules, complete lists of resources failing/passing a specific rule or topic (`rule_query`), "
+                "and newly failed / resolved drift compared to the previous scan from PostgreSQL. ALWAYS use this for "
+                "numbers, counts, totals, 'final count' checks, listing all affected resources for a rule, percentages, "
+                "or scan-to-scan changes."
             ),
             "parameters": {
                 "type": "object",
@@ -39,6 +40,11 @@ AGENT_TOOLS: List[Dict[str, Any]] = [
                     "scan_name": {
                         "type": "string",
                         "description": "Optional friendly scan run name to match (omit for latest completed scan).",
+                    },
+                    "provider": {
+                        "type": "string",
+                        "enum": ["vmware", "openstack", "aws"],
+                        "description": "Optional cloud provider filter (e.g. 'openstack' or 'vmware') when the user asks about a specific cloud.",
                     },
                     "compare_previous": {
                         "type": "boolean",
@@ -66,10 +72,11 @@ AGENT_TOOLS: List[Dict[str, Any]] = [
         "function": {
             "name": "search_compliance_rag",
             "description": (
-                "Run Hybrid vector + keyword search across VMware SCG 8.0 KB remediation guides "
-                "(PowerCLI fixes, downtime, prerequisites), compliance standard requirements, and live "
-                "resource findings (specific hosts/VMs). Use this for how-to-fix questions, STIG/PCI codes, "
-                "rationales, or specific host/VM failures."
+                "Run Hybrid vector + keyword search across VMware SCG 8.0 and OpenStack KB remediation guides "
+                "(PowerCLI / OpenStack CLI fixes, downtime, prerequisites), compliance standard requirements "
+                "(VMware-8.0, CIS, NIST, PCI-DSS, HIPAA, etc.), and live resource findings (VMs, hosts, images, "
+                "volumes, security groups). Use this for how-to-fix questions, framework mappings, rationales, or "
+                "specific resource failures."
             ),
             "parameters": {
                 "type": "object",
@@ -77,6 +84,11 @@ AGENT_TOOLS: List[Dict[str, Any]] = [
                     "query": {
                         "type": "string",
                         "description": "Focused search query preserving exact hostnames, VM names, or control IDs.",
+                    },
+                    "provider": {
+                        "type": "string",
+                        "enum": ["vmware", "openstack"],
+                        "description": "Optional cloud provider filter ('vmware' or 'openstack').",
                     },
                     "status": {
                         "type": "string",
@@ -107,13 +119,13 @@ AGENT_TOOLS: List[Dict[str, Any]] = [
 ]
 
 SYSTEM_PROMPT = (
-    "You are an expert VMware & Cloud Compliance Security Advisor.\n"
-    "Always use your tools before answering questions about the user's scans, counts, hosts, VMs, or fixes:\n"
-    "- Call `get_scan_analytics` for exact counts, scores, ratios, top failing controls, scan diffs, or listing ALL VMs/hosts failing a control (pass `rule_query`).\n"
-    "- Call `search_compliance_rag` for specific VM/host findings, control explanations, STIG/PCI mappings, or PowerCLI fixes.\n"
+    "You are an expert Multi-Cloud (VMware vSphere & OpenStack) Compliance Security Advisor.\n"
+    "Always use your tools before answering questions about the user's scans, counts, hosts, VMs, images, volumes, security groups, or fixes:\n"
+    "- Call `get_scan_analytics` for exact counts, scores, ratios, top failing controls, scan diffs, or listing ALL resources failing a control (pass `rule_query` and `provider` when specified).\n"
+    "- Call `search_compliance_rag` for specific resource findings, control explanations, framework/STIG/PCI mappings, or PowerCLI / OpenStack CLI fixes.\n"
     "- You may call BOTH tools if the user asks for counts/affected lists plus remediation guidance.\n"
     "- NEVER treat the number of chunks returned by `search_compliance_rag` as a total or final count; use `get_scan_analytics` for exact counts or complete lists.\n"
-    "Ground every number, hostname, status, and PowerCLI command strictly in tool outputs. Never invent commands or stats.\n"
+    "Ground every number, hostname, resource name, status, and CLI/PowerCLI command strictly in tool outputs. Never invent commands or stats.\n"
     "Refer to scan runs by their friendly `scan_name` or timestamp — never show internal numeric database IDs (like Scan #10 or integration IDs).\n"
     "Answer concisely in clear GitHub-Flavored Markdown."
 )
@@ -160,6 +172,12 @@ def _needs_grounded_tool(user_message: str, draft_text: str) -> bool:
     ):
         return True
     if re.search(r"\b(?:vm|esxi|vcenter|vsan|guest)-\d+\.", draft_text or "", re.IGNORECASE):
+        return True
+    if re.search(
+        r"\b(?:compute_instance|blockstorage|image|networking|objectstorage|identity)_[a-z0-9_]+",
+        draft_text or "",
+        re.IGNORECASE,
+    ):
         return True
     return not _is_casual_chitchat(user_message)
 
@@ -265,6 +283,7 @@ def _execute_tool(
     if tool_name == "get_scan_analytics":
         with observe_span("tool:get_scan_analytics", as_type="tool", input=args) as obs:
             scan_name = args.get("scan_name")
+            provider = args.get("provider")
             compare_prev = args.get("compare_previous", True)
             rule_query = args.get("rule_query")
             status_filter = args.get("status_filter", "FAIL")
@@ -272,6 +291,7 @@ def _execute_tool(
                 db,
                 user_id=user_id,
                 scan_name=scan_name,
+                provider=provider,
                 compare_previous=compare_prev,
                 rule_query=rule_query,
                 status_filter=status_filter,
@@ -297,6 +317,7 @@ def _execute_tool(
         ret_input = {
             "query": query_text,
             "limit": limit,
+            "provider": args.get("provider"),
             "status": args.get("status"),
             "resource_name": args.get("resource_name"),
             "source_types": args.get("source_types"),
@@ -305,6 +326,7 @@ def _execute_tool(
             q_filter = build_qdrant_filter(
                 user_id=user_id,
                 source_types=args.get("source_types"),
+                provider=args.get("provider"),
                 status=args.get("status"),
                 resource_name=args.get("resource_name"),
             )

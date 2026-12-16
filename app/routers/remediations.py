@@ -144,10 +144,12 @@ async def suggest_remediation(
             if integration:
                 req.integration_id = integration.integration_id
 
-    # If still not found, fallback to active VMware integration
+    # If still not found, fallback to active integration for requested provider
     if not integration:
+        prov_low = (req.provider or "vmware").strip().lower()
+        prov_filter = ["vmware", "vsphere"] if prov_low in ("vmware", "vsphere") else [prov_low]
         integration = db.query(ApiIntegration).filter(
-            ApiIntegration.provider_name.in_(["vmware", "vsphere"]),
+            ApiIntegration.provider_name.in_(prov_filter),
         ).first()
         if integration:
             req.integration_id = integration.integration_id
@@ -159,22 +161,31 @@ async def suggest_remediation(
         )
 
     # 2. Retrieve verified KB entry
+    prov_norm = (req.provider or integration.provider_name or "vmware").strip().lower()
     kb_entry = db.query(KBEntry).filter(
         KBEntry.control_id == req.control_id,
-        KBEntry.provider == req.provider,
+        KBEntry.provider == prov_norm,
     ).first()
 
     # 3. Assemble finding telemetry
+    default_rtype = "OpenStack::Resource" if prov_norm == "openstack" else "VirtualMachine"
+    if kb_entry and kb_entry.execution:
+        mode_str = "guided" if kb_entry.execution.get("action_id") == "manual_guidance" else "automated"
+    else:
+        from app.routers.compliance import is_guided_remediation
+        mode_str = req.remediation_mode or ("guided" if is_guided_remediation(req.control_id, provider_name=prov_norm) else "automated")
+
     finding_data = {
         "rule_id": req.control_id,
+        "provider_name": prov_norm,
         "resource_name": req.resource_name or req.resource_id,
         "resource_id": req.resource_id,
-        "resource_type": req.resource_type or "VirtualMachine",
+        "resource_type": req.resource_type or default_rtype,
         "observed_value": req.observed_value or "Non-compliant",
         "expected_value": req.expected_value or (kb_entry.execution.get("params", {}).get("value") if kb_entry else "Compliant baseline"),
         "title": req.title or req.control_id,
         "description": req.description or "",
-        "remediation_mode": req.remediation_mode or ("guided" if (kb_entry and kb_entry.execution and kb_entry.execution.get("action_id") == "manual_guidance") else "automated"),
+        "remediation_mode": mode_str,
     }
 
     # 4. Generate plan via AI Agent (with deterministic fallback)
@@ -302,9 +313,10 @@ def approve_and_apply_remediation(
         raise HTTPException(status_code=404, detail="Remediation not found.")
 
     if remediation.plan and (remediation.plan.get("remediation_mode") == "guided" or remediation.plan.get("is_automated") is False):
+        platform_label = "OpenStack" if (remediation.provider or "").lower() == "openstack" else "vSphere"
         raise HTTPException(
             status_code=400,
-            detail="This control requires guided manual configuration. Automated 1-click execution is disabled. Please perform the manual steps in vSphere and trigger a new Compliance Scan to verify compliance."
+            detail=f"This control requires guided manual configuration. Automated 1-click execution is disabled. Please perform the manual steps in {platform_label} and trigger a new Compliance Scan to verify compliance."
         )
 
     success, msg, details = execute_remediation(
@@ -334,9 +346,10 @@ def rollback_remediation(
         raise HTTPException(status_code=404, detail="Remediation not found.")
 
     if remediation.plan and (remediation.plan.get("remediation_mode") == "guided" or remediation.plan.get("is_automated") is False):
+        platform_label = "OpenStack" if (remediation.provider or "").lower() == "openstack" else "vSphere"
         raise HTTPException(
             status_code=400,
-            detail="This control requires guided manual configuration. Automated 1-click execution is disabled. Please perform the manual steps in vSphere and trigger a new Compliance Scan to verify compliance."
+            detail=f"This control requires guided manual configuration. Automated 1-click execution is disabled. Please perform the manual steps in {platform_label} and trigger a new Compliance Scan to verify compliance."
         )
 
     success, msg, details = execute_remediation_rollback(

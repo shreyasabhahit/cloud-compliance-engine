@@ -1,0 +1,31 @@
+control_id: identity_admin_role_least_privilege
+provider: openstack
+platform: keystone
+version: '2.0'
+objective: enforce_least_privilege
+resource_type: identity.user
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack role remove --project <project_id> --user <user_id>
+      admin
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Removing admin roles from service accounts or operators can disrupt automation
+      or lock out access.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: OpenStack Security Guidance - identity_admin_role_least_privilege
+    url: https://docs.openstack.org/security-guide/
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

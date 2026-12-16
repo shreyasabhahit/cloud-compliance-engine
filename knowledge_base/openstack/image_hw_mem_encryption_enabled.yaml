@@ -1,0 +1,38 @@
+control_id: image_hw_mem_encryption_enabled
+provider: openstack
+platform: glance
+version: '2.0'
+objective: encrypt_memory_in_use
+resource_type: compute.image
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: openstack image set --property hw_mem_encryption=True
+      <image_id>
+    official_runbook_steps:
+    - '**Enable memory encryption:**'
+    - 1. Verify compute hosts support AMD SEV
+    - '2. Set image property: `openstack image set --property hw_mem_encryption=True
+      <image_id>`'
+    - 3. Ensure a flavor with SEV support is available
+    - 4. Boot instances using the encrypted image with an SEV-enabled flavor
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Requires hypervisor AMD SEV/hardware memory encryption support; new VMs
+      will fail to boot if hardware lacks support.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Images have hardware memory encryption enabled
+    url: https://hub.prowler.com/check/image_hw_mem_encryption_enabled
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

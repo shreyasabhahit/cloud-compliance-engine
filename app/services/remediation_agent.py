@@ -25,7 +25,28 @@ AUTOMATED_ACTION_IDS = {
     "set_dvs_security_policy",
     "set_dvs_portgroup_policy",
     "set_dvs_discovery_protocol",
+    "openstack_lock_server",
+    "openstack_set_image_protected",
+    "openstack_set_image_visibility",
+    "openstack_revoke_sg_internet_rule",
+    "openstack_enable_port_security",
+    "openstack_enable_subnet_dhcp",
+    "openstack_enable_network_admin_state",
+    "openstack_create_volume_backup",
+    "openstack_strip_sensitive_metadata",
+    "openstack_harden_swift_container",
 }
+
+
+def _is_openstack_finding(finding: Dict[str, Any], kb_entry: Optional[KBEntry]) -> bool:
+    if (finding.get("provider_name") or "").lower() == "openstack":
+        return True
+    if kb_entry and (kb_entry.provider or "").lower() == "openstack":
+        return True
+    rule_id = finding.get("rule_id", finding.get("check_id", ""))
+    return rule_id.startswith((
+        "blockstorage_", "compute_instance_", "image_", "networking_", "objectstorage_", "identity_"
+    ))
 
 
 def _check_is_guided(finding: Dict[str, Any], kb_entry: Optional[KBEntry]) -> bool:
@@ -41,6 +62,7 @@ def _check_is_guided(finding: Dict[str, Any], kb_entry: Optional[KBEntry]) -> bo
         finding.get("setting_location", ""),
         finding.get("config_param", ""),
         finding.get("target_type", ""),
+        provider_name=finding.get("provider_name", ""),
     )
 
 
@@ -113,18 +135,157 @@ def _clean_json_response(raw_text: str) -> Dict[str, Any]:
             return json.loads(cleaned)
 
 
+def _build_openstack_scripts(
+    action_id: str,
+    params: Dict[str, Any],
+    resource_id: str,
+    resource_name: str,
+    resource_type: str,
+) -> tuple[str, str, str]:
+    """Build openstacksdk Python, OpenStack CLI, and rollback snippets for OpenStack actions."""
+    rid = resource_id or resource_name
+    if action_id == "openstack_lock_server":
+        return (
+            f"# openstacksdk: Lock Nova instance '{resource_name}'\nconn.compute.lock_server('{rid}')",
+            f"openstack server lock {rid}",
+            f"# Unlock instance if needed\nconn.compute.unlock_server('{rid}')\n# CLI: openstack server unlock {rid}",
+        )
+    if action_id == "openstack_set_image_protected":
+        return (
+            f"# openstacksdk: Enable Glance image protection on '{resource_name}'\nconn.image.update_image('{rid}', is_protected=True)",
+            f"openstack image set --protected {rid}",
+            f"# Revert image protection\nconn.image.update_image('{rid}', is_protected=False)\n# CLI: openstack image set --unprotected {rid}",
+        )
+    if action_id == "openstack_set_image_visibility":
+        vis = params.get("visibility", "private")
+        return (
+            f"# openstacksdk: Restrict Glance image '{resource_name}' visibility to '{vis}'\nconn.image.update_image('{rid}', visibility='{vis}')",
+            f"openstack image set --{vis} {rid}",
+            f"# Restore prior image visibility (captured in rollback snapshot)\nconn.image.update_image('{rid}', visibility='public')\n# CLI: openstack image set --public {rid}",
+        )
+    if action_id == "openstack_revoke_sg_internet_rule":
+        mode = params.get("mode", "ssh")
+        port_note = f"port {params['port']}" if params.get("port") else mode
+        return (
+            f"# openstacksdk: Revoke '{mode}' internet rules ({port_note}) on SG '{resource_name}'\n"
+            f"sg = conn.network.get_security_group('{rid}')\n"
+            f"for r in sg.security_group_rules:\n"
+            f"    if r.get('remote_ip_prefix') in ('0.0.0.0/0', '::/0'):\n"
+            f"        conn.network.delete_security_group_rule(r['id'])",
+            f"openstack security group rule list {rid} --long\n# Delete matching 0.0.0.0/0 or ::/0 ({port_note}) rule(s):\nopenstack security group rule delete <RULE_ID>",
+            f"# Recreate deleted rule(s) via saved rollback_snapshot\nconn.network.create_security_group_rule(security_group_id='{rid}', ...)",
+        )
+    if action_id == "openstack_enable_port_security":
+        is_net = "network" in (resource_type or "").lower() and "port" not in (resource_type or "").lower()
+        sdk_call = "update_network" if is_net else "update_port"
+        cli_res = "network" if is_net else "port"
+        return (
+            f"# openstacksdk: Enable Neutron port security on {cli_res} '{resource_name}'\nconn.network.{sdk_call}('{rid}', is_port_security_enabled=True)",
+            f"openstack {cli_res} set --enable-port-security {rid}",
+            f"# Revert port security\nconn.network.{sdk_call}('{rid}', is_port_security_enabled=False)\n# CLI: openstack {cli_res} set --disable-port-security {rid}",
+        )
+    if action_id == "openstack_enable_subnet_dhcp":
+        return (
+            f"# openstacksdk: Enable DHCP on Neutron subnet '{resource_name}'\nconn.network.update_subnet('{rid}', is_dhcp_enabled=True)",
+            f"openstack subnet set --dhcp {rid}",
+            f"# Revert subnet DHCP setting\nconn.network.update_subnet('{rid}', is_dhcp_enabled=False)\n# CLI: openstack subnet set --no-dhcp {rid}",
+        )
+    if action_id == "openstack_enable_network_admin_state":
+        return (
+            f"# openstacksdk: Enable admin_state_up on Neutron network '{resource_name}'\nconn.network.update_network('{rid}', is_admin_state_up=True)",
+            f"openstack network set --enable {rid}",
+            f"# Revert network admin_state_up\nconn.network.update_network('{rid}', is_admin_state_up=False)\n# CLI: openstack network set --disable {rid}",
+        )
+    if action_id == "openstack_create_volume_backup":
+        return (
+            f"# openstacksdk: Create live Cinder backup for volume '{resource_name}'\nconn.block_storage.create_backup(volume_id='{rid}', name='compliance-backup-{rid[:8]}', force=True)",
+            f"openstack volume backup create --force --name compliance-backup-{rid[:8]} {rid}",
+            f"# Delete backup created by remediation (using snapshot backup ID)\nconn.block_storage.delete_backup('<backup_id>', ignore_missing=True)\n# CLI: openstack volume backup delete <backup_id>",
+        )
+    if action_id == "openstack_strip_sensitive_metadata":
+        kind = params.get("target_kind", "server")
+        sdk_map = {
+            "server": (f"conn.compute.delete_server_metadata('{rid}', sensitive_keys)", f"openstack server unset --property <sensitive_key> {rid}"),
+            "volume": (f"conn.block_storage.delete_volume_metadata('{rid}', sensitive_keys)", f"openstack volume unset --property <sensitive_key> {rid}"),
+            "snapshot": (f"conn.block_storage.delete_snapshot_metadata('{rid}', sensitive_keys)", f"openstack volume snapshot unset --property <sensitive_key> {rid}"),
+            "container": (f"conn.object_store.delete_container_metadata('{rid}', sensitive_keys)", f"openstack container unset --property <sensitive_key> {rid}"),
+        }
+        sdk_line, cli_line = sdk_map.get(kind, (f"# Strip sensitive metadata on {rid}", f"# Remove sensitive metadata on {rid}"))
+        return (
+            f"# openstacksdk: Remove sensitive metadata keys on {kind} '{resource_name}'\n{sdk_line}",
+            cli_line,
+            f"# Restore removed metadata keys from saved rollback_snapshot if needed",
+        )
+    if action_id == "openstack_harden_swift_container":
+        mode = params.get("mode", "acl_global")
+        cli_hint = params.get("official_openstack_cli") or f"swift post --read-acl '' {rid}"
+        return (
+            f"# openstacksdk: Harden Swift container '{resource_name}' (mode='{mode}')\nconn.object_store.set_container_metadata('{rid}', ...)",
+            cli_hint,
+            f"# Restore previous Swift container ACL/sync/versioning headers from rollback_snapshot",
+        )
+    cli_hint = params.get("official_openstack_cli") or f"# OpenStack CLI remediation for {rid}"
+    return (
+        f"# openstacksdk action '{action_id}' on {rid}",
+        cli_hint,
+        f"# Rollback action for {rid}",
+    )
+
+
 def _build_fallback_plan(finding: Dict[str, Any], kb_entry: Optional[KBEntry]) -> Dict[str, Any]:
     """
     Fallback deterministic plan generated directly from the verified KB entry
     if the external LLM inference server is unreachable or offline.
     """
     rule_id = finding.get("rule_id", finding.get("check_id", "Unknown"))
+    resource_id = finding.get("resource_id", "Target Resource")
     resource_name = finding.get("resource_name", "Target Resource")
     resource_type = finding.get("resource_type", "VirtualMachine")
     observed = finding.get("observed_value", "Non-compliant")
     expected = finding.get("expected_value", "Compliant baseline")
 
     is_guided = _check_is_guided(finding, kb_entry)
+    is_os = _is_openstack_finding(finding, kb_entry)
+
+    if is_guided and is_os:
+        kb_params = (kb_entry.execution or {}).get("params", {}) if kb_entry else {}
+        kb_impact = (kb_entry.guidance or {}).get("impact", {}) if kb_entry else {}
+        cli_cmd = kb_params.get("official_openstack_cli") or f"# Inspect {rule_id} on {resource_name} ({resource_id}) via OpenStack CLI"
+        custom_steps = kb_params.get("official_runbook_steps")
+        if isinstance(custom_steps, list) and custom_steps:
+            runbook = list(custom_steps) + [
+                "Trigger a new OpenStack Compliance Scan to verify the finding transitions to PASS."
+            ]
+        else:
+            runbook = [
+                f"Authenticate to OpenStack Horizon or load your OpenStack RC credentials for '{resource_name}' ({resource_id}).",
+                f"Review finding '{rule_id}' ({observed}).",
+                f"Apply the required baseline ({expected}) using Horizon or the OpenStack CLI command shown below.",
+                "Trigger a new OpenStack Compliance Scan to confirm the finding transitions to PASS.",
+            ]
+        return {
+            "root_cause": (
+                f"OpenStack resource '{resource_name}' ({resource_type}) requires guided remediation for check '{rule_id}'. "
+                f"Observed state: '{observed}'. Automated 1-click execution is locked for safety."
+            ),
+            "operational_impact": {
+                "downtime": bool(kb_impact.get("downtime", False)),
+                "reboot_required": bool(kb_impact.get("reboot_required", False)),
+                "notes": kb_impact.get("notes") or "Manual administrative review/configuration required in OpenStack.",
+            },
+            "is_automated": False,
+            "remediation_mode": "guided",
+            "runbook_steps": runbook,
+            "pyvmomi_script": (
+                f"# [GUIDED REMEDIATION] Automated 1-click openstacksdk execution is disabled for {rule_id}.\n"
+                f"# Target: {resource_name} ({resource_id})\n"
+                f"# Apply the OpenStack CLI / Horizon steps and re-run the Compliance Scan to verify."
+            ),
+            "powercli_script": cli_cmd,
+            "rollback_script": f"# Restore previous configuration for {resource_name} ({resource_id}) if needed.",
+            "risk_level": ((kb_entry.execution or {}).get("min_risk", "medium")) if kb_entry else "medium",
+            "synthesized_by": "deterministic_fallback",
+        }
 
     if is_guided:
         kb_params = (kb_entry.execution or {}).get("params", {}) if kb_entry else {}
@@ -177,6 +338,25 @@ def _build_fallback_plan(finding: Dict[str, Any], kb_entry: Optional[KBEntry]) -
         params = kb_entry.execution.get("params", {})
         guidance = kb_entry.guidance or {}
         impact = guidance.get("impact", {"downtime": False, "reboot_required": False, "notes": "No downtime anticipated."})
+
+        if action_id.startswith("openstack_"):
+            sdk_script, cli_script, rb_script = _build_openstack_scripts(
+                action_id, params, resource_id, resource_name, resource_type
+            )
+            return {
+                "root_cause": (
+                    f"OpenStack resource '{resource_name}' ({resource_type}) failed check '{rule_id}'. "
+                    f"Observed: '{observed}'. Applying '{action_id}' brings it into compliance."
+                ),
+                "operational_impact": impact,
+                "is_automated": True,
+                "remediation_mode": "automated",
+                "pyvmomi_script": sdk_script,
+                "powercli_script": cli_script,
+                "rollback_script": rb_script,
+                "risk_level": kb_entry.execution.get("min_risk", "low"),
+                "synthesized_by": "deterministic_fallback",
+            }
 
         # Generate pyVmomi and PowerCLI scripts based on action_id
         if action_id == "set_vm_config_field":
@@ -409,8 +589,72 @@ async def generate_remediation_plan(
         )
 
     is_guided = _check_is_guided(finding, kb_entry)
+    is_os = _is_openstack_finding(finding, kb_entry)
 
-    if is_guided:
+    if is_os:
+        if is_guided:
+            system_prompt = (
+                "You are an expert OpenStack Cloud Security & Automation Engineer. "
+                "Analyze a non-compliant OpenStack finding that requires GUIDED MANUAL REMEDIATION. "
+                "Automated 1-click execution is locked for safety. Provide a clear administrator runbook and OpenStack CLI command.\n\n"
+                "STRICT CONSTRAINTS:\n"
+                "1. Output ONLY valid, parseable JSON (no markdown outside the JSON block).\n"
+                "2. Set is_automated to false and remediation_mode to 'guided'.\n"
+                "3. Keep the JSON keys 'pyvmomi_script' (put short openstacksdk note), 'powercli_script' (put exact openstack CLI command), and 'rollback_script' for API schema compatibility.\n"
+                "4. Escape all newlines inside JSON strings as \\n."
+            )
+            user_prompt = (
+                f"NON-COMPLIANT GUIDED OPENSTACK FINDING:\n"
+                f"- Check ID: {rule_id}\n"
+                f"- Title: {title}\n"
+                f"- Target Resource: {resource_name} (ID: {finding.get('resource_id', '')}, Type: {resource_type})\n"
+                f"- Observed: {observed}\n"
+                f"- Required Baseline: {expected}\n"
+                f"- Rationale: {description}\n\n"
+                f"{kb_context}\n"
+                "Output a JSON object matching this exact schema:\n"
+                "{\n"
+                '  "root_cause": "Clear 2-sentence explanation of why manual configuration is needed and risks of current state",\n'
+                '  "operational_impact": {"downtime": false, "reboot_required": false, "notes": "Admin prerequisites or impact"},\n'
+                '  "is_automated": false,\n'
+                '  "remediation_mode": "guided",\n'
+                '  "runbook_steps": ["Step 1: ...", "Step 2: ...", "Step 3: ..."],\n'
+                '  "pyvmomi_script": "# Guided manual remediation: openstacksdk execution locked.",\n'
+                '  "powercli_script": "openstack ... CLI command",\n'
+                '  "rollback_script": "Command/step to revert",\n'
+                '  "risk_level": "low | medium | high"\n'
+                "}"
+            )
+        else:
+            system_prompt = (
+                "You are an expert OpenStack Cloud Security & Automation Engineer. "
+                "Analyze a non-compliant OpenStack finding and output a production-grade remediation plan.\n\n"
+                "STRICT CONSTRAINTS:\n"
+                "1. Output ONLY valid, parseable JSON (no markdown outside the JSON block).\n"
+                "2. Keep the JSON keys 'pyvmomi_script' (put concise openstacksdk Python lines using `conn`), 'powercli_script' (put exact `openstack` CLI command), and 'rollback_script' for API schema compatibility.\n"
+                "3. Escape all newlines inside JSON strings as \\n.\n"
+                "4. Base your technical parameters on the VERIFIED KNOWLEDGE BASE ENTRY when provided."
+            )
+            user_prompt = (
+                f"NON-COMPLIANT OPENSTACK FINDING:\n"
+                f"- Check ID: {rule_id}\n"
+                f"- Title: {title}\n"
+                f"- Target Resource: {resource_name} (ID: {finding.get('resource_id', '')}, Type: {resource_type})\n"
+                f"- Observed: {observed}\n"
+                f"- Required Baseline: {expected}\n"
+                f"- Rationale: {description}\n\n"
+                f"{kb_context}\n"
+                "Output a JSON object matching this exact schema:\n"
+                "{\n"
+                '  "root_cause": "Clear 2-sentence explanation of the misconfiguration and security risk",\n'
+                '  "operational_impact": {"downtime": false, "reboot_required": false, "notes": "Exact workload impact"},\n'
+                '  "pyvmomi_script": "conn.compute.lock_server(\'<id>\')",\n'
+                '  "powercli_script": "openstack server lock <id>",\n'
+                '  "rollback_script": "conn.compute.unlock_server(\'<id>\')",\n'
+                '  "risk_level": "low | medium | high"\n'
+                "}"
+            )
+    elif is_guided:
         system_prompt = (
             "You are an expert VMware Infrastructure Security & Automation Engineer. "
             "Your task is to analyze a non-compliant vSphere configuration finding that requires GUIDED MANUAL REMEDIATION. "
@@ -524,20 +768,31 @@ async def generate_remediation_plan(
                     raw_content = data["choices"][0]["message"]["content"]
                     plan = _clean_json_response(raw_content)
 
-                    # Pin verified official CSV PowerCLI remediation & verified pyVmomi scripts from KBEntry
+                    # Pin verified official CLI & SDK remediation scripts from KBEntry
                     if kb_entry and kb_entry.execution:
                         kb_params = kb_entry.execution.get("params", {})
                         official_pcli = kb_params.get("official_powercli_remediation")
+                        official_os_cli = kb_params.get("official_openstack_cli")
                         if official_pcli and official_pcli != "N/A":
                             plan["powercli_script"] = official_pcli
+                        elif official_os_cli and is_guided:
+                            plan["powercli_script"] = official_os_cli
                         elif kb_params.get("official_powercli_assessment") and is_guided:
                             plan["powercli_script"] = kb_params["official_powercli_assessment"]
                         if not is_guided:
                             fb_plan = _build_fallback_plan(finding, kb_entry)
                             if fb_plan.get("pyvmomi_script"):
                                 plan["pyvmomi_script"] = fb_plan["pyvmomi_script"]
+                            if is_os and fb_plan.get("powercli_script"):
+                                plan["powercli_script"] = fb_plan["powercli_script"]
+                            if is_os and fb_plan.get("rollback_script"):
+                                plan["rollback_script"] = fb_plan["rollback_script"]
                             plan["is_automated"] = True
                             plan["remediation_mode"] = "automated"
+                    elif is_os and not is_guided:
+                        fb_plan = _build_fallback_plan(finding, kb_entry)
+                        plan["is_automated"] = True
+                        plan["remediation_mode"] = "automated"
 
                     plan["synthesized_by"] = "ai_agent"
                     plan["latency_ms"] = int((time.perf_counter() - t0) * 1000)
@@ -581,8 +836,9 @@ def _build_remediation_chat_messages(
             f"Failure modes: {json.dumps(kb_entry.guidance.get('failure_modes', []))}\n"
         )
 
+    platform_advisor = "OpenStack Cloud Security Advisor" if _is_openstack_finding(finding, kb_entry) else "VMware Infrastructure Security Advisor"
     system_prompt = (
-        "You are an expert VMware Infrastructure Security Advisor embedded in a compliance auditing platform. "
+        f"You are an expert {platform_advisor} embedded in a compliance auditing platform. "
         "The sysadmin is reviewing a non-compliant finding before applying remediation. "
         "Answer their question clearly, professionally, and concisely in GitHub Flavored Markdown. "
         "Be factual and grounded in the finding context and verified KB entry provided. Do not guess."

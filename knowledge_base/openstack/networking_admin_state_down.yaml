@@ -1,0 +1,32 @@
+control_id: networking_admin_state_down
+provider: openstack
+platform: neutron
+version: '2.0'
+objective: enforce_network_availability
+resource_type: network.network
+execution:
+  action_id: openstack_enable_network_admin_state
+  params:
+    is_admin_state_up: true
+    official_openstack_cli: openstack network set --enable <network_id>
+    rollback_openstack_cli: openstack network set --disable <network_id>
+  min_risk: low
+guidance:
+  prerequisites:
+  - Valid OpenStack scoped credentials with write permissions on the target service
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Enables admin_state_up on the Neutron network without rebooting attached
+      instances.
+  failure_modes:
+  - 'Forbidden: Insufficient OpenStack policy role permissions'
+  - 'NotFound: Resource no longer exists'
+  sources:
+  - title: Networks are administratively enabled
+    url: https://hub.prowler.com/check/networking_admin_state_down
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

@@ -1,0 +1,34 @@
+control_id: blockstorage_snapshot_metadata_sensitive_data
+provider: openstack
+platform: cinder
+version: '2.0'
+objective: remove_exposed_secrets
+resource_type: storage.snapshot
+execution:
+  action_id: openstack_strip_sensitive_metadata
+  params:
+    target_kind: snapshot
+    official_openstack_cli: openstack volume snapshot unset --property <sensitive_key>
+      <snapshot_id>
+    rollback_openstack_cli: openstack volume snapshot set --property <key>=<value>
+      <snapshot_id>
+  min_risk: low
+guidance:
+  prerequisites:
+  - Valid OpenStack scoped credentials with write permissions on the target service
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Removes sensitive metadata keys from Cinder snapshot metadata with zero
+      downtime.
+  failure_modes:
+  - 'Forbidden: Insufficient OpenStack policy role permissions'
+  - 'NotFound: Resource no longer exists'
+  sources:
+  - title: Block storage snapshot metadata does not contain sensitive data
+    url: https://hub.prowler.com/check/blockstorage_snapshot_metadata_sensitive_data
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

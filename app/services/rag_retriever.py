@@ -229,12 +229,15 @@ def fetch_kb_rules_for_ids(rule_ids: List[str]) -> List[Dict[str, Any]]:
         if rid:
             by_rule[rid] = {
                 "rule_id": rid,
+                "provider": p.get("provider"),
                 "action_id": p.get("action_id"),
                 "option": p.get("option"),
                 "baseline_value": p.get("baseline_value"),
                 "downtime": p.get("downtime"),
                 "reboot_required": p.get("reboot_required"),
                 "powercli_remediation": p.get("powercli_remediation"),
+                "cli_command": p.get("cli_command") or p.get("powercli_remediation"),
+                "rollback_command": p.get("rollback_command", ""),
                 "text": p.get("text", ""),
             }
 

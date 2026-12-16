@@ -1,0 +1,40 @@
+control_id: blockstorage_volume_encryption_enabled
+provider: openstack
+platform: cinder
+version: '2.0'
+objective: encrypt_data_at_rest
+resource_type: storage.volume
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: 'openstack volume type create --encryption-provider luks
+      --encryption-cipher aes-xts-plain64 --encryption-key-size 256 --encryption-control-location
+      front-end encrypted_type
+
+      openstack volume create --size 10 --type encrypted_type encrypted-volume'
+    official_runbook_steps:
+    - 1. Navigate to **Block Storage > Volumes**
+    - 2. Create a new volume using an encrypted volume type
+    - 3. Migrate data from unencrypted volumes to encrypted ones
+    - 4. Delete the old unencrypted volumes
+    - 'Note: Existing volumes cannot be encrypted in-place; data must be migrated.'
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: true
+    reboot_required: false
+    notes: Existing unencrypted Cinder volumes cannot be encrypted in-place without
+      migrating/retyping detached data.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Block storage volumes have encryption enabled
+    url: https://hub.prowler.com/check/blockstorage_volume_encryption_enabled
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'

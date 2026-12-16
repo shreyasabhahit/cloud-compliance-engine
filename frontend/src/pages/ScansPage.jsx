@@ -193,14 +193,20 @@ export const ScansPage = () => {
     setTriggering(true);
     setTriggerError('');
 
+    const targetInteg = integrations.find((i) => i.integration_id === selectedIntegrationId);
+    const provLow = (targetInteg?.provider_name || '').toLowerCase();
+    const isVmwareTarget = provLow.includes('vmware') || provLow.includes('vsphere');
+    const frameworkIdsPayload = isVmwareTarget
+      ? (selectedFramework ? [selectedFramework] : ['VMware-8.0'])
+      : null;
+
     try {
       const res = await api.post('/api/v1/compliance/scans/trigger', {
         integration_id: selectedIntegrationId,
         scan_name: customScanName.trim() || null,
-        framework_ids: selectedFramework ? [selectedFramework] : null,
+        framework_ids: frameworkIdsPayload,
       });
 
-      const targetInteg = integrations.find((i) => i.integration_id === selectedIntegrationId);
       showToast(
         'success',
         'Compliance Scan Dispatched',
@@ -525,11 +531,18 @@ export const ScansPage = () => {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {filteredScans.map((scan) => {
                   const score = scan.overall_compliance_score || 0;
+                  const scanProv = (scan.provider_name || '').toLowerCase();
+                  const defaultFwLabel =
+                    scanProv === 'openstack'
+                      ? 'All 19 Frameworks'
+                      : scanProv === 'aws'
+                      ? 'All AWS Frameworks'
+                      : 'VMware-8.0 (SCG)';
                   const targetFw = scan.target_frameworks
                     ? Array.isArray(scan.target_frameworks)
                       ? scan.target_frameworks.join(', ')
                       : String(scan.target_frameworks)
-                    : 'VMware-8.0 (SCG)';
+                    : defaultFwLabel;
 
                   return (
                     <tr
@@ -848,24 +861,39 @@ export const ScansPage = () => {
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                   3. Security Framework & Baseline
                 </label>
-                <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20">
-                  <div className="flex items-start gap-3">
-                    <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-slate-900 dark:text-white">
-                          VMware-8.0: vSphere / VCF Security Configuration Guide
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300">
-                          156 Rules
-                        </span>
+                {(() => {
+                  const selProv = (selectedIntegration?.provider_name || '').toLowerCase();
+                  const isOs = selProv === 'openstack';
+                  const isAws = selProv === 'aws';
+                  return (
+                    <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20">
+                      <div className="flex items-start gap-3">
+                        <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-xs text-slate-900 dark:text-white">
+                              {isOs
+                                ? 'OpenStack Multi-Framework Security Audit (19 Frameworks)'
+                                : isAws
+                                ? 'AWS Security & Compliance Audit'
+                                : 'VMware-8.0: vSphere / VCF Security Configuration Guide'}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300">
+                              {isOs ? '38 Native Checks' : isAws ? 'Multi-Framework' : '156 Rules'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            {isOs
+                              ? 'Evaluates Keystone, Nova, Neutron, Glance, Cinder, and Swift against CIS 8.1, NIST 800-53, PCI-DSS, ISO 27001, SOC 2, and 14 additional frameworks.'
+                              : isAws
+                              ? 'Evaluates AWS IAM, EC2, S3, VPC, RDS, and CloudTrail controls via Prowler.'
+                              : 'Comprehensive evaluation across ESXi Hosts, Virtual Machines, Distributed Virtual Switches (DVS), and vCenter Server appliances.'}
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                        Comprehensive evaluation across ESXi Hosts, Virtual Machines, Distributed Virtual Switches (DVS), and vCenter Server appliances.
-                      </p>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
               </div>
 
               {/* Scope & Execution Info */}
@@ -874,7 +902,7 @@ export const ScansPage = () => {
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>Host Endpoint:</span>
                     <span className="font-mono font-medium text-slate-900 dark:text-white">
-                      {selectedIntegration.auth_data?.url || selectedIntegration.auth_data?.auth_url || 'https://vcsa.tcs.cloud'}
+                      {selectedIntegration.auth_data?.url || selectedIntegration.auth_data?.auth_url || 'Target Endpoint'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
@@ -886,7 +914,11 @@ export const ScansPage = () => {
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>Audit Pipeline:</span>
                     <span className="font-medium text-slate-900 dark:text-white">
-                      Live pyVmomi SmartConnect SSL Handshake
+                      {(selectedIntegration.provider_name || '').toLowerCase() === 'openstack'
+                        ? 'Native openstacksdk Concurrent Snapshot'
+                        : (selectedIntegration.provider_name || '').toLowerCase() === 'aws'
+                        ? 'Prowler AWS Audit Engine'
+                        : 'Live pyVmomi SmartConnect SSL Handshake'}
                     </span>
                   </div>
                 </div>

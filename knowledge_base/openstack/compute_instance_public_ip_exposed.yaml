@@ -1,0 +1,38 @@
+control_id: compute_instance_public_ip_exposed
+provider: openstack
+platform: nova
+version: '2.0'
+objective: restrict_public_exposure
+resource_type: compute.instance
+execution:
+  action_id: manual_guidance
+  params:
+    official_openstack_cli: 'openstack server remove floating ip <instance_id> <floating_ip>
+
+      ssh -J bastion private-instance'
+    official_runbook_steps:
+    - 1. Navigate to **Compute > Instances**
+    - 2. Select instance with public IP
+    - 3. Click **Actions > Disassociate Floating IP**
+    - 4. Confirm disassociation
+    - 5. Access via bastion host or VPN instead
+  min_risk: medium
+guidance:
+  prerequisites:
+  - Administrative review and maintenance window if workload/connectivity changes
+    apply
+  impact:
+    downtime: false
+    reboot_required: false
+    notes: Disassociating a floating IP removes external internet access to the VM;
+      confirm bastion/VPN access first.
+  failure_modes:
+  - Operational disruption if applied blindly without verifying dependencies
+  sources:
+  - title: Compute instances are not exposed to the internet
+    url: https://hub.prowler.com/check/compute_instance_public_ip_exposed
+    retrieved_at: '2026-12-16'
+review:
+  status: verified
+  verified_by: sec-engineering
+  lab_verified_at: '2026-12-16T00:00:00Z'
